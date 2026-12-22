@@ -1,0 +1,219 @@
+local ADDON, ns = ...
+
+local DEFAULTS = {
+    onlyInBG = true,
+    previewOutsideBG = false,
+    locked = false,
+    hideZoneSelector = false,
+    showClear = true,
+    inputMode = false,
+    autoResetAfterCall = true,
+    useShortNames = true,
+    channel = "AUTO",
+    previewBG = "AB",
+    scale = 1.0,
+    alpha = 0.95,
+    cooldown = 1.0,
+    templateInc = "{zone} inc +{count} enemies",
+    templateBig = "{zone} +BIG Inc",
+    templateClear = "{zone} clear",
+    pos = nil,
+}
+
+ns.state = {
+    manualZoneId = nil,
+    lastSentAt = nil,
+    lastCallZone = nil,
+    pendingSecureUpdate = false,
+    forceHidden = false,
+    lastBGId = nil,
+}
+
+function ns.Print(msg)
+    local prefix = "|cffa3c988[BG Caller]|r "
+    if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+        DEFAULT_CHAT_FRAME:AddMessage(prefix .. tostring(msg))
+    end
+end
+
+function ns.OpenOptions()
+    if ns.OptionsPanel and ns.OptionsPanel.Open then
+        ns.OptionsPanel.Open()
+    end
+end
+
+local function InitDB()
+    if type(BGCallerDB) ~= "table" then
+        BGCallerDB = {}
+    end
+    for k, v in pairs(DEFAULTS) do
+        if BGCallerDB[k] == nil then
+            BGCallerDB[k] = v
+        end
+    end
+    ns.db = BGCallerDB
+end
+
+-- Global handlers referenced by Bindings.xml and Addon Compartment
+function BGCaller_Announce(kind, count)
+    ns.Announcer.Send(kind, count)
+end
+
+function BGCaller_ToggleBar()
+    ns.ActionBar.Toggle()
+end
+
+function BGCaller_ResetAuto()
+    ns.Locator.ClearManualOverride()
+    ns.ActionBar.Refresh()
+    ns.Print(ns.L.MSG_AUTO_RESET)
+end
+
+function BGCaller_CycleZone()
+    local nextZone = ns.Locator.CycleZone()
+    if nextZone then
+        ns.Print((nextZone.short or nextZone.name) .. " - " .. (nextZone.name or nextZone.short))
+    end
+end
+
+function BGCaller_OnAddonCompartmentClick(_, button)
+    if button == "RightButton" then
+        ns.OpenOptions()
+    else
+        ns.ActionBar.Toggle()
+    end
+end
+
+function BGCaller_OnAddonCompartmentEnter(_, menuButtonFrame)
+    if GameTooltip and menuButtonFrame then
+        GameTooltip:SetOwner(menuButtonFrame, "ANCHOR_LEFT")
+        GameTooltip:SetText(ns.L.TT_COMPARTMENT, 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end
+end
+
+function BGCaller_OnAddonCompartmentLeave()
+    if GameTooltip then
+        GameTooltip:Hide()
+    end
+end
+
+local function HandleZoneUpdate()
+    local activeBG = ns.Locator.GetActiveBattleground()
+    local newBGId = activeBG and activeBG.id or nil
+    if newBGId ~= ns.state.lastBGId then
+        ns.state.lastBGId = newBGId
+        ns.Locator.ClearManualOverride()
+        if newBGId then
+            ns.state.forceHidden = false
+        end
+    end
+    ns.ActionBar.Refresh()
+end
+
+local function HandleSlash(raw)
+    local L = ns.L
+    local cmd = (raw or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local lower = string.lower(cmd)
+
+    if lower == "" or lower == "toggle" then
+        ns.ActionBar.Toggle()
+    elseif lower == "config" or lower == "opt" or lower == "options" then
+        ns.OpenOptions()
+    elseif lower == "lock" then
+        ns.db.locked = not ns.db.locked
+        ns.ActionBar.Refresh()
+        ns.Print(ns.db.locked and L.MSG_LOCKED or L.MSG_UNLOCKED)
+    elseif lower == "preview" then
+        ns.db.previewOutsideBG = not ns.db.previewOutsideBG
+        ns.state.forceHidden = false
+        ns.ActionBar.Refresh()
+        if ns.OptionsPanel and ns.OptionsPanel.Refresh then
+            ns.OptionsPanel.Refresh()
+        end
+    elseif lower == "auto" then
+        BGCaller_ResetAuto()
+    elseif lower == "reset" then
+        ns.db.pos = nil
+        ns.ActionBar.ApplyPosition()
+        ns.Print(L.MSG_POS_RESET)
+    elseif lower == "coords" or lower == "debug" then
+        local bg, autoZone, method, mapID, px, py, subzone = ns.Locator.ResolveContext()
+        local posStr = (px and py) and string.format("%.3f, %.3f", px, py) or "n/a"
+        local baseStr = (autoZone and (autoZone.short or autoZone.name) or "n/a") .. " (" .. tostring(method) .. ")"
+        ns.Print(string.format(
+            L.MSG_COORDS,
+            bg and bg.name or "none",
+            tostring(mapID),
+            posStr,
+            tostring(subzone ~= "" and subzone or "n/a"),
+            baseStr
+        ))
+        if ns.Announcer and ns.Announcer.GetDebugStatus then
+            ns.Print(ns.Announcer.GetDebugStatus())
+        end
+    else
+        ns.Print(L.MSG_HELP)
+    end
+end
+
+local tickerAccum = 0
+local TICK_INTERVAL = 0.5
+
+local eventFrame = CreateFrame("Frame")
+eventFrame:RegisterEvent("ADDON_LOADED")
+eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+eventFrame:RegisterEvent("ZONE_CHANGED")
+eventFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+eventFrame:RegisterEvent("ZONE_CHANGED_INDOORS")
+eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
+eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+
+eventFrame:SetScript("OnEvent", function(_, event, arg1)
+    if event == "ADDON_LOADED" and arg1 == ADDON then
+        InitDB()
+        ns.OptionsPanel.Create()
+        ns.ActionBar.Create()
+
+        SLASH_BGCALLER1 = "/bgc"
+        SLASH_BGCALLER2 = "/bgcaller"
+        SlashCmdList.BGCALLER = HandleSlash
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        if ns.ActionBar and ns.ActionBar.SetCombatState then
+            ns.ActionBar.SetCombatState(true)
+        end
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if ns.ActionBar and ns.ActionBar.SetCombatState then
+            ns.ActionBar.SetCombatState(false)
+        end
+        if ns.state and ns.state.pendingSecureUpdate and ns.ActionBar and ns.ActionBar.UpdateSecureAttributes then
+            ns.ActionBar.UpdateSecureAttributes()
+        end
+        if ns.ActionBar and ns.ActionBar.Refresh then
+            ns.ActionBar.Refresh()
+        end
+    elseif event == "PLAYER_ENTERING_WORLD"
+        or event == "ZONE_CHANGED"
+        or event == "ZONE_CHANGED_NEW_AREA"
+        or event == "ZONE_CHANGED_INDOORS" then
+        if ns.db then
+            HandleZoneUpdate()
+        end
+    end
+end)
+
+eventFrame:SetScript("OnUpdate", function(_, elapsed)
+    if not ns.db then
+        return
+    end
+    tickerAccum = tickerAccum + (elapsed or 0)
+    if tickerAccum < TICK_INTERVAL then
+        return
+    end
+    tickerAccum = 0
+
+    -- Refresh live coordinates continuously while inside a BG
+    if ns.Locator.IsInBattleground() then
+        ns.ActionBar.Refresh()
+    end
+end)

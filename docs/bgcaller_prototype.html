@@ -1,0 +1,3156 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BG Caller - Interactive Addon Prototype (WoW Classic Forever)</title>
+  <style>
+    /* =========================================================================
+   * Theme.lua exact tokens (JINY Suite dark palette + PvP semantic accents)
+   * ========================================================================= */
+    :root {
+      --bg-window: rgba(11, 15, 23, 0.94);
+      --bg-header: rgba(14, 19, 30, 0.96);
+      --bg-popup: rgba(13, 18, 28, 0.98);
+      --bg-card: rgba(19, 25, 36, 0.92);
+      --border-window: #242f42;
+      --border-subtle: #1b2333;
+      --border-active: #5c4821;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --sage-text: #a3c988;
+      --sage-bg: #18241a;
+      --sage-border: #365236;
+      --gold-text: #f3c969;
+      --gold-bg: #251e10;
+      --gold-border: #5c4821;
+      --emerald-text: #34d399;
+      --emerald-bg: #0f251f;
+      --emerald-border: #1f5e4b;
+      --warn-text: #fbbf24;
+      --orange-text: #fb923c;
+      --danger-text: #f87171;
+      --crimson-text: #fda4af;
+      --sky-text: #38bdf8;
+      --sep: #3b475e;
+
+      --wow-font: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono-font: Consolas, "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--wow-font);
+      color: var(--text-primary);
+      background: #10151c;
+      user-select: none;
+    }
+
+    /* Simulated WoW viewport backdrop (outside addon frames) */
+    #wow-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(46, 68, 56, 0.42), transparent 62%),
+        radial-gradient(ellipse at 20% 80%, rgba(28, 39, 54, 0.55), transparent 55%),
+        linear-gradient(180deg, #17212b 0%, #0e141c 58%, #090c11 100%);
+      transition: background 0.25s ease;
+    }
+
+    #wow-viewport.scene-ab {
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(84, 110, 62, 0.38), transparent 62%),
+        radial-gradient(ellipse at 80% 20%, rgba(56, 78, 98, 0.32), transparent 50%),
+        linear-gradient(180deg, #1e2820 0%, #121a16 60%, #090d0b 100%);
+    }
+
+    #wow-viewport.scene-wsg {
+      background:
+        radial-gradient(ellipse at 25% 30%, rgba(54, 96, 86, 0.36), transparent 58%),
+        radial-gradient(ellipse at 75% 70%, rgba(102, 62, 46, 0.28), transparent 58%),
+        linear-gradient(180deg, #142122 0%, #10181b 55%, #090c10 100%);
+    }
+
+    #wow-viewport.scene-di {
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(26, 92, 108, 0.38), transparent 60%),
+        radial-gradient(ellipse at 70% 30%, rgba(92, 86, 48, 0.28), transparent 52%),
+        linear-gradient(180deg, #11242b 0%, #0c171d 60%, #070c10 100%);
+    }
+
+    #wow-viewport.scene-av {
+      background:
+        radial-gradient(ellipse at 50% 30%, rgba(120, 146, 178, 0.30), transparent 62%),
+        radial-gradient(ellipse at 30% 75%, rgba(52, 66, 86, 0.36), transparent 55%),
+        linear-gradient(180deg, #1f2733 0%, #121821 60%, #0a0d12 100%);
+    }
+
+    #wow-viewport.scene-city {
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(98, 72, 44, 0.30), transparent 60%),
+        linear-gradient(180deg, #1e1915 0%, #13110e 60%, #090807 100%);
+    }
+
+    /* Subtle terrain grid watermark outside addon */
+    .scene-label {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(148, 163, 184, 0.42);
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+   * Shared WoW BackdropTemplate & Button Primitives (1:1 with Theme.lua)
+   * ========================================================================= */
+    .wow-frame {
+      position: relative;
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+
+    .wow-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      margin: 0;
+      padding: 0;
+      border-radius: 0;
+      font-family: var(--wow-font);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border: 1px solid transparent;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .wow-btn .btn-label {
+      display: inline-block;
+      pointer-events: none;
+    }
+
+    .wow-btn:active:not(:disabled) .btn-label {
+      transform: translate(1px, 1px);
+    }
+
+    .wow-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Exact Theme.ButtonStyles */
+    .btn-secondary {
+      background: #131926;
+      border-color: #263146;
+      color: #cbd5e1;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #1b2436;
+      border-color: #3a4b69;
+      color: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: #18241a;
+      border-color: #365236;
+      color: #a3c988;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #213424;
+      border-color: #4f784f;
+      color: #cdeab8;
+    }
+
+    .btn-zoneAuto {
+      background: #101824;
+      border-color: #2a3a52;
+      color: #e2e8f0;
+    }
+
+    .btn-zoneAuto:hover:not(:disabled) {
+      background: #162233;
+      border-color: #3e5678;
+      color: #ffffff;
+    }
+
+    .btn-zoneManual {
+      background: #261d0f;
+      border-color: #8a6621;
+      color: #fde68a;
+    }
+
+    .btn-zoneManual:hover:not(:disabled) {
+      background: #332612;
+      border-color: #b3842b;
+      color: #fef3c7;
+    }
+
+    .btn-zoneToggle {
+      background: #101622;
+      border-color: #222c40;
+      color: #94a3b8;
+    }
+
+    .btn-zoneToggle:hover:not(:disabled) {
+      background: #182233;
+      border-color: #3b4f6e;
+      color: #f1f5f9;
+    }
+
+    .btn-zoneToggleManual {
+      background: #261d0f;
+      border-color: #8a6621;
+      color: #fde68a;
+    }
+
+    .btn-zoneToggleManual:hover:not(:disabled) {
+      background: #332612;
+      border-color: #b3842b;
+      color: #fef3c7;
+    }
+
+    .btn-inc1 {
+      background: #10202b;
+      border-color: #1e4d6b;
+      color: #7dd3fc;
+    }
+
+    .btn-inc1:hover:not(:disabled) {
+      background: #163042;
+      border-color: #2b6e99;
+      color: #bae6fd;
+    }
+
+    .btn-inc2 {
+      background: #261c0a;
+      border-color: #6b4f14;
+      color: #fcd34d;
+    }
+
+    .btn-inc2:hover:not(:disabled) {
+      background: #36270d;
+      border-color: #99701c;
+      color: #fde68a;
+    }
+
+    .btn-inc3 {
+      background: #2b150c;
+      border-color: #7c3a16;
+      color: #fdba74;
+    }
+
+    .btn-inc3:hover:not(:disabled) {
+      background: #3b1d10;
+      border-color: #aa4e1d;
+      color: #fed7aa;
+    }
+
+    .btn-incBig {
+      background: #361119;
+      border-color: #9f1239;
+      color: #fda4af;
+    }
+
+    .btn-incBig:hover:not(:disabled) {
+      background: #4a1622;
+      border-color: #be123c;
+      color: #ffe4e6;
+    }
+
+    .btn-clear {
+      background: #0f251f;
+      border-color: #1f5e4b;
+      color: #6ee7b7;
+    }
+
+    .btn-clear:hover:not(:disabled) {
+      background: #14332a;
+      border-color: #2c856a;
+      color: #a7f3d0;
+    }
+
+    .btn-keyBind {
+      background: #101622;
+      border-color: #273349;
+      color: #cbd5e1;
+    }
+
+    .btn-keyBind:hover:not(:disabled) {
+      background: #192233;
+      border-color: #3e5273;
+      color: #f8fafc;
+    }
+
+    .btn-keyListen {
+      background: #251e10;
+      border-color: #b3842b;
+      color: #fde68a;
+    }
+
+    .btn-dropdownItem {
+      background: rgba(13, 18, 28, 0.95);
+      border-color: transparent;
+      color: #cbd5e1;
+      justify-content: flex-start;
+    }
+
+    .btn-dropdownItem:hover:not(:disabled) {
+      background: #1b2538;
+      border-color: #2f4161;
+      color: #ffffff;
+    }
+
+    .btn-dropdownItemActive {
+      background: #18241a;
+      border-color: #365236;
+      color: #a3c988;
+      justify-content: flex-start;
+    }
+
+    .btn-dropdownItemActive:hover:not(:disabled) {
+      background: #213424;
+      border-color: #4f784f;
+      color: #cdeab8;
+    }
+
+    .font-btn {
+      font-size: 12px;
+      font-weight: 700;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    }
+
+    .font-zone {
+      font-size: 11px;
+      font-weight: 600;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    }
+
+    .font-small {
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+   * BGCallerActionBar (1:1 with UI/ActionBar.lua)
+   * BAR_HEIGHT=38, BTN_HEIGHT=28, BTN_GAP=4, PAD_X=6, GRIP_W=12
+   * ========================================================================= */
+    #bgc-bar {
+      position: absolute;
+      z-index: 20;
+      height: 38px;
+      padding: 0 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-window);
+      border: 1px solid var(--border-window);
+      transform-origin: top right;
+      cursor: grab;
+    }
+
+    #bgc-bar.dragging {
+      cursor: grabbing;
+    }
+
+    #bgc-bar.locked {
+      cursor: default;
+    }
+
+    #bgc-bar.is-manual {
+      border-color: var(--border-active);
+    }
+
+    #bgc-bar.in-combat {
+      border-color: #9f1239;
+    }
+
+    .wow-btn.is-sent {
+      box-shadow: inset 0 0 0 1px #fde68a;
+      filter: brightness(1.32);
+    }
+
+    .wow-btn.is-hotkey-press .btn-label {
+      transform: translate(1px, 1px);
+    }
+
+    #bgc-cd-overlay.cd-bump {
+      border-color: #f87171;
+      color: #fecaca;
+    }
+
+    /* 2x3 grip dot matrix using 2x2px solid squares */
+    #bgc-grip {
+      width: 12px;
+      height: 28px;
+      display: grid;
+      grid-template-columns: repeat(2, 2px);
+      grid-template-rows: repeat(3, 2px);
+      gap: 3px 2px;
+      align-content: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: grab;
+    }
+
+    #bgc-bar.locked #bgc-grip {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    #bgc-grip span {
+      width: 2px;
+      height: 2px;
+      background: var(--text-muted);
+      display: block;
+    }
+
+    #bgc-zone-toggle {
+      width: 16px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    #bgc-zone-btn {
+      min-width: 104px;
+      max-width: 148px;
+      height: 28px;
+      padding: 0 18px 0 7px;
+      justify-content: flex-start;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    #bgc-zone-btn .zone-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #bgc-zone-btn .zone-arrow {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .bgc-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--sep);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    #bgc-btn-1,
+    #bgc-btn-2,
+    #bgc-btn-3 {
+      width: 30px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    #bgc-btn-big {
+      width: 34px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    #bgc-btn-clear {
+      width: 38px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    #bgc-normal-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    #bgc-btn-help {
+      min-width: 96px;
+      height: 28px;
+      padding: 0 14px;
+      flex-shrink: 0;
+      letter-spacing: 0.04em;
+    }
+
+    #bgc-input-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    #bgc-enemy-input {
+      width: 60px;
+      height: 28px;
+      padding: 0 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-window);
+      color: var(--text-primary);
+      font-family: var(--wow-font);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      border-radius: 0;
+      outline: none;
+    }
+
+    #bgc-enemy-input:focus {
+      border-color: var(--sage-border);
+    }
+
+    #bgc-btn-send {
+      height: 28px;
+      padding: 0 10px;
+      flex-shrink: 0;
+    }
+
+    #bgc-btn-input-clear {
+      width: 38px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    /* Subtle non-distracting anti-spam blocking (dim + 2px bottom progress bar) */
+    #bgc-actions-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    #bgc-actions-wrap.is-cooling .wow-btn,
+    #bgc-actions-wrap.is-cooling input {
+      opacity: 0.58;
+      filter: saturate(0.55);
+      transition: opacity 0.12s ease, filter 0.12s ease;
+    }
+
+    #bgc-cd-overlay {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      border: none;
+      z-index: 15;
+      cursor: not-allowed;
+      overflow: hidden;
+    }
+
+    #bgc-cd-fill {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      background: rgba(163, 201, 136, 0.72);
+      width: 100%;
+      pointer-events: none;
+    }
+
+    #bgc-cd-overlay.cd-bump #bgc-cd-fill {
+      background: rgba(248, 113, 113, 0.85);
+    }
+
+    /* Dropdown Zone Popup (1:1 with BGCallerZonePopup) */
+    #bgc-popup {
+      position: absolute;
+      left: 42px;
+      min-width: 178px;
+      padding: 0 5px 5px 5px;
+      background: var(--bg-popup);
+      border: 1px solid var(--border-window);
+      z-index: 40;
+    }
+
+    #bgc-popup.below {
+      top: calc(100% + 4px);
+      bottom: auto;
+    }
+
+    #bgc-popup.above {
+      bottom: calc(100% + 4px);
+      top: auto;
+    }
+
+    .popup-header {
+      padding: 5px 4px 4px 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--sage-text);
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 5px;
+      white-space: nowrap;
+    }
+
+    .popup-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .popup-row {
+      width: 100%;
+      height: 22px;
+      padding: 0 18px 0 8px;
+      font-size: 11px;
+      position: relative;
+    }
+
+    .popup-row .auto-dot {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 6px;
+      height: 6px;
+      background: var(--sage-text);
+      display: none;
+    }
+
+    .popup-row.is-auto-here .auto-dot {
+      display: block;
+    }
+
+    /* =========================================================================
+   * BGCallerOptionsPanel (1:1 with UI/OptionsPanel.lua inside WoW Settings)
+   * ========================================================================= */
+    #bgc-options-window {
+      position: absolute;
+      top: 50%;
+      left: 42%;
+      transform: translate(-50%, -50%);
+      width: 620px;
+      min-width: 440px;
+      max-width: calc(100vw - 32px);
+      height: min(690px, calc(100vh - 48px));
+      min-height: 280px;
+      max-height: calc(100vh - 24px);
+      background: var(--bg-window);
+      border: 1px solid var(--border-window);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      transform-origin: top left;
+    }
+
+    #opt-resize-grip {
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      width: 14px;
+      height: 14px;
+      cursor: nwse-resize;
+      z-index: 5;
+      background:
+        linear-gradient(135deg,
+          transparent 0%, transparent 45%,
+          #475569 45%, #475569 55%,
+          transparent 55%, transparent 72%,
+          #64748b 72%, #64748b 82%,
+          transparent 82%);
+      opacity: 0.78;
+    }
+
+    #opt-resize-grip:hover {
+      opacity: 1;
+      filter: brightness(1.3);
+    }
+
+    .opt-chrome-bar {
+      height: 30px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-window);
+      padding: 0 10px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      cursor: move;
+      flex-shrink: 0;
+    }
+
+    .opt-chrome-bar strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .opt-close-btn {
+      width: 20px;
+      height: 20px;
+      font-size: 11px;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+    }
+
+    .opt-close-btn:hover {
+      background: #7f1d1d;
+      color: #ffffff;
+    }
+
+    .opt-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 20px 24px 16px;
+    }
+
+    .opt-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .opt-scroll::-webkit-scrollbar-track {
+      background: #0a0e16;
+    }
+
+    .opt-scroll::-webkit-scrollbar-thumb {
+      background: #232d40;
+    }
+
+    .opt-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--sage-text);
+      margin: 0 0 4px 0;
+    }
+
+    .opt-subtitle {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin: 0 0 18px 0;
+    }
+
+    .opt-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sage-text);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border-window);
+      margin: 18px 0 10px 0;
+    }
+
+    .opt-section-title:first-of-type {
+      margin-top: 0;
+    }
+
+    .opt-check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+      font-size: 11px;
+      color: var(--text-primary);
+      cursor: pointer;
+      margin-bottom: 2px;
+    }
+
+    .opt-check-row input[type="checkbox"] {
+      accent-color: #a3c988;
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .opt-kv-row {
+      display: grid;
+      grid-template-columns: 168px 250px;
+      align-items: center;
+      gap: 8px;
+      margin: 7px 0;
+    }
+
+    .opt-kv-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .opt-cycle-btn {
+      width: 250px;
+      height: 24px;
+      font-size: 11px;
+    }
+
+    .opt-sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 14px 0 14px 0;
+    }
+
+    .opt-slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .opt-slider-title {
+      font-size: 11px;
+      color: var(--text-primary);
+    }
+
+    .opt-slider-box input[type="range"] {
+      width: 100%;
+      accent-color: #a3c988;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .opt-slider-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    .opt-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .opt-btn-std {
+      height: 24px;
+      padding: 0 14px;
+      font-size: 11px;
+    }
+
+    .opt-input-group {
+      margin-bottom: 9px;
+    }
+
+    .opt-input-label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .opt-editbox {
+      width: 360px;
+      max-width: 100%;
+      height: 24px;
+      padding: 0 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-window);
+      color: var(--text-primary);
+      font-family: var(--wow-font);
+      font-size: 11px;
+      border-radius: 0;
+      outline: none;
+    }
+
+    .opt-editbox:focus {
+      border-color: var(--sage-border);
+    }
+
+    .opt-preview-line {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--gold-text);
+      line-height: 1.5;
+    }
+
+    .opt-key-hint {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin: 0 0 8px 0;
+    }
+
+    .opt-key-row {
+      display: grid;
+      grid-template-columns: 242px 160px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .opt-key-name {
+      font-size: 11px;
+      color: var(--text-primary);
+    }
+
+    .opt-key-btn {
+      width: 160px;
+      height: 22px;
+      font-size: 11px;
+    }
+
+    /* =========================================================================
+   * GameTooltip (1:1 floating WoW tooltip)
+   * ========================================================================= */
+    #wow-tooltip {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      max-width: 280px;
+      padding: 6px 8px;
+      background: rgba(8, 11, 18, 0.96);
+      border: 1px solid #334155;
+      font-size: 11px;
+      line-height: 1.38;
+      color: #ffffff;
+      white-space: pre-line;
+    }
+
+    /* =========================================================================
+   * EXTERNAL SIMULATOR PANEL (clearly separated outside the addon frame)
+   * ========================================================================= */
+    #sim-panel {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: 320px;
+      max-height: calc(100vh - 24px);
+      background: rgba(16, 20, 28, 0.94);
+      border: 1px solid #2b3446;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    #sim-panel.collapsed .sim-body {
+      display: none;
+    }
+
+    .sim-header {
+      padding: 7px 10px;
+      background: #141923;
+      border-bottom: 1px solid #2b3446;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .sim-header small {
+      font-weight: 400;
+      color: #64748b;
+      font-size: 10px;
+      margin-left: 6px;
+    }
+
+    .sim-body {
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sim-group {
+      border: 1px solid #222a3a;
+      background: #0d1118;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sim-group-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .sim-row label {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+
+    .sim-select,
+    .sim-input {
+      background: #141923;
+      border: 1px solid #2c374c;
+      color: #e2e8f0;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-family: var(--wow-font);
+      outline: none;
+    }
+
+    .sim-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .sim-btn {
+      appearance: none;
+      background: #171e2b;
+      border: 1px solid #2f3b52;
+      color: #cbd5e1;
+      padding: 4px 7px;
+      font-size: 10px;
+      cursor: pointer;
+      font-family: var(--wow-font);
+    }
+
+    .sim-btn:hover {
+      background: #202a3c;
+      color: #ffffff;
+    }
+
+    .sim-btn.active {
+      background: #1e3123;
+      border-color: #467051;
+      color: #a3c988;
+    }
+
+    /* Interactive mini BG map inside external simulator */
+    #sim-map-wrap {
+      position: relative;
+      width: 100%;
+      height: 170px;
+      background: #0a1218;
+      border: 1px solid #253145;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    #sim-map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sim-map-meta {
+      font-family: var(--mono-font);
+      font-size: 10px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Simulated WoW chat frame (outside addon) */
+    #sim-chat-log {
+      height: 120px;
+      overflow-y: auto;
+      background: rgba(5, 7, 11, 0.88);
+      border: 1px solid #1e2636;
+      padding: 5px 6px;
+      font-family: var(--wow-font);
+      font-size: 11px;
+      line-height: 1.38;
+      user-select: text;
+    }
+
+    .chat-line {
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+
+    .ch-instance {
+      color: #ff7f00;
+    }
+
+    .ch-raid {
+      color: #ff7f00;
+    }
+
+    .ch-party {
+      color: #aaaaff;
+    }
+
+    .ch-say {
+      color: #ffffff;
+    }
+
+    .ch-yell {
+      color: #ff4040;
+    }
+
+    .ch-local {
+      color: #e2e8f0;
+    }
+
+    #sim-chat-form {
+      display: flex;
+      gap: 4px;
+    }
+
+    #sim-chat-input {
+      flex: 1;
+      background: #141923;
+      border: 1px solid #2c374c;
+      color: #f1f5f9;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-family: var(--mono-font);
+      outline: none;
+    }
+
+    .badge-mock {
+      background: #231f10;
+      border: 1px solid #5c4821;
+      color: #f3c969;
+      padding: 1px 4px;
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .sim-state-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      font-family: var(--mono-font);
+      font-size: 9px;
+    }
+
+    .sim-pill {
+      padding: 2px 5px;
+      border: 1px solid #2b3446;
+      background: #141923;
+      color: #94a3b8;
+    }
+
+    .sim-pill.ok {
+      border-color: #365236;
+      background: #18241a;
+      color: #a3c988;
+    }
+
+    .sim-pill.combat {
+      border-color: #9f1239;
+      background: #361119;
+      color: #fda4af;
+    }
+
+    .sim-pill.warn {
+      border-color: #8a6621;
+      background: #261d0f;
+      color: #fde68a;
+    }
+
+    #sim-event-log {
+      height: 76px;
+      overflow-y: auto;
+      background: rgba(5, 7, 11, 0.88);
+      border: 1px solid #1e2636;
+      padding: 4px 6px;
+      font-family: var(--mono-font);
+      font-size: 9.5px;
+      line-height: 1.38;
+      color: #94a3b8;
+      user-select: text;
+    }
+
+    #sim-event-log .ev-combat {
+      color: #fda4af;
+    }
+
+    #sim-event-log .ev-ok {
+      color: #a3c988;
+    }
+
+    #sim-event-log .ev-warn {
+      color: #fde68a;
+    }
+
+    #sim-event-log .ev-cd {
+      color: #fb923c;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="wow-viewport" class="scene-ab">
+    <div class="scene-label" id="scene-label">WoW Classic Forever (1.60.1 / 16001) - Arathi Basin</div>
+
+    <!-- =====================================================================
+       ADDON FRAME 1: BGCallerActionBar (1:1 faithful)
+       ===================================================================== -->
+    <div id="bgc-bar" class="wow-frame">
+      <div id="bgc-grip" data-tt="grip">
+        <span></span><span></span>
+        <span></span><span></span>
+        <span></span><span></span>
+      </div>
+
+      <button type="button" id="bgc-zone-toggle" class="wow-btn btn-zoneToggle font-small" data-tt="zoneToggle"><span
+          class="btn-label">&gt;</span></button>
+
+      <button type="button" id="bgc-zone-btn" class="wow-btn btn-zoneAuto font-zone" data-tt="zone">
+        <span class="btn-label zone-text" id="bgc-zone-label"></span>
+        <span class="zone-arrow">v</span>
+      </button>
+
+      <div class="bgc-sep"></div>
+
+      <div id="bgc-actions-wrap">
+        <div id="bgc-normal-group">
+          <button type="button" id="bgc-btn-1" class="wow-btn btn-inc1 font-btn" data-action="inc" data-count="1"
+            data-tt="inc1"><span class="btn-label">1</span></button>
+          <button type="button" id="bgc-btn-2" class="wow-btn btn-inc2 font-btn" data-action="inc" data-count="2"
+            data-tt="inc2"><span class="btn-label">2</span></button>
+          <button type="button" id="bgc-btn-3" class="wow-btn btn-inc3 font-btn" data-action="inc" data-count="3"
+            data-tt="inc3"><span class="btn-label">3</span></button>
+          <button type="button" id="bgc-btn-big" class="wow-btn btn-incBig font-btn" data-action="big" data-tt="big"><span
+              class="btn-label">+</span></button>
+          <button type="button" id="bgc-btn-clear" class="wow-btn btn-clear font-small" data-action="clear"
+            data-tt="clear"><span class="btn-label">CLR</span></button>
+        </div>
+
+        <div id="bgc-input-group" class="hidden">
+          <input id="bgc-enemy-input" type="text" maxlength="6" value="1" placeholder="1-15"
+            aria-label="Enemy count" />
+          <button type="button" id="bgc-btn-send" class="wow-btn btn-primary font-small" data-tt="sendCustom"><span
+              class="btn-label">SEND</span></button>
+          <button type="button" id="bgc-btn-input-clear" class="wow-btn btn-clear font-small" data-action="clear"
+            data-tt="clear"><span class="btn-label">CLR</span></button>
+        </div>
+
+        <button type="button" id="bgc-btn-help" class="wow-btn btn-incBig font-btn hidden" data-action="help"
+          data-tt="help"><span class="btn-label">! HELP</span></button>
+
+        <!-- Subtle non-distracting anti-spam blocker (transparent shield + 2px bottom bar) -->
+        <div id="bgc-cd-overlay" class="hidden" title="Anti-spam cooldown active">
+          <div id="bgc-cd-fill"></div>
+        </div>
+      </div>
+
+      <!-- Dropdown Popup (BGCallerZonePopup) -->
+      <div id="bgc-popup" class="wow-frame below hidden">
+        <div class="popup-header" id="bgc-popup-header"></div>
+        <div class="popup-list" id="bgc-popup-list"></div>
+      </div>
+    </div>
+
+      <!-- =====================================================================
+       ADDON FRAME 2: BGCallerOptionsPanel (Options -> AddOns -> BG Caller)
+       ===================================================================== -->
+      <div id="bgc-options-window" class="wow-frame hidden" role="dialog" aria-label="BG Caller Settings">
+        <div class="opt-chrome-bar" id="opt-drag-handle">
+          <span>Options &rsaquo; AddOns &rsaquo; <strong>BG Caller</strong></span>
+          <button type="button" class="wow-btn opt-close-btn" id="opt-close-btn"><span
+              class="btn-label">X</span></button>
+        </div>
+        <div class="opt-scroll" id="opt-content"></div>
+        <div id="opt-resize-grip" data-tt="optResize"></div>
+      </div>
+
+      <!-- Floating GameTooltip -->
+      <div id="wow-tooltip" class="hidden"></div>
+    </div>
+
+    <!-- =========================================================================
+     EXTERNAL SIMULATOR PANEL (Mock WoW Client APIs - NOT part of the addon)
+     ========================================================================= -->
+    <aside id="sim-panel">
+      <div class="sim-header" id="sim-toggle">
+        <span>Simulador WoW <small>(Mock APIs)</small></span>
+        <span id="sim-chevron">[-]</span>
+      </div>
+      <div class="sim-body">
+        <div class="sim-group">
+          <div class="sim-group-title">
+            <span>Cliente y Escena</span>
+            <span class="badge-mock">MOCK</span>
+          </div>
+          <div class="sim-row">
+            <label for="sim-locale">Idioma UI (GetLocale)</label>
+            <select id="sim-locale" class="sim-select">
+              <option value="esES">esES (Espanol)</option>
+              <option value="enUS">enUS (English)</option>
+            </select>
+          </div>
+          <div class="sim-row">
+            <label for="sim-inbg">Estado (IsInInstance)</label>
+            <select id="sim-inbg" class="sim-select">
+              <option value="bg">En Battleground (pvp)</option>
+              <option value="outside">Fuera de BG (Ciudad)</option>
+            </select>
+          </div>
+          <div class="sim-row">
+            <label for="sim-bg">Mapa activo (uiMapID)</label>
+            <select id="sim-bg" class="sim-select">
+              <option value="AB">Arathi Basin (1461)</option>
+              <option value="WSG">Warsong Gulch (1460)</option>
+              <option value="DI">Darkspear Islands (2524)</option>
+              <option value="AV">Alterac Valley (1459)</option>
+            </select>
+          </div>
+          <div class="sim-row">
+            <label for="sim-group">Grupo (Channel routing)</label>
+            <select id="sim-group" class="sim-select">
+              <option value="instance">BG / Instance Group</option>
+              <option value="raid">Raid</option>
+              <option value="party">Party</option>
+              <option value="solo">Solo (Preview)</option>
+            </select>
+          </div>
+          <div class="sim-btn-grid">
+            <button type="button" class="sim-btn" id="sim-open-opt">Abrir Opciones</button>
+            <button type="button" class="sim-btn" id="sim-toggle-bar">Toggle Barra</button>
+            <button type="button" class="sim-btn" id="sim-combat">Combate: OFF</button>
+            <button type="button" class="sim-btn" id="sim-altz">Alt+Z (Ocultar UI)</button>
+          </div>
+        </div>
+
+        <div class="sim-group">
+          <div class="sim-group-title">
+            <span>Posicion del Jugador (Arrastra/Click)</span>
+            <span class="badge-mock">MOCK</span>
+          </div>
+          <div id="sim-map-wrap">
+            <svg id="sim-map-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="sim-map-meta">
+            <span id="sim-coords-text">Pos: 0.385, 0.594</span>
+            <span id="sim-subzone-text">Sub: Lumber Mill</span>
+          </div>
+        </div>
+
+        <div class="sim-group">
+          <div class="sim-group-title">
+            <span>Chat WoW y Comandos (/bgc)</span>
+            <button type="button" class="sim-btn" id="sim-clear-chat"
+              style="padding:1px 5px;font-size:9px;">Limpiar</button>
+          </div>
+          <div id="sim-chat-log"></div>
+          <form id="sim-chat-form">
+            <input id="sim-chat-input" type="text" placeholder="/bgc config | lock | coords | auto"
+              autocomplete="off" />
+            <button type="submit" class="sim-btn">Enviar</button>
+          </form>
+        </div>
+
+        <div class="sim-group">
+          <div class="sim-group-title">
+            <span>Reactividad UX (Combate / Secure)</span>
+            <span class="badge-mock">EVENTS</span>
+          </div>
+          <div class="sim-state-row">
+            <span class="sim-pill ok" id="sim-pill-combat">NO COMBATE</span>
+            <span class="sim-pill" id="sim-pill-pending">pending: false</span>
+            <span class="sim-pill" id="sim-pill-last">last: none</span>
+          </div>
+          <div id="sim-event-log"></div>
+        </div>
+
+        <div class="sim-btn-grid">
+          <button type="button" class="sim-btn" id="sim-toggle-popup">Abrir Dropdown</button>
+          <button type="button" class="sim-btn" id="sim-toggle-mode">Modo: Botones</button>
+          <button type="button" class="sim-btn" id="sim-reset-all" style="grid-column:1 / -1;">Reset Simulador</button>
+        </div>
+      </div>
+    </aside>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const STORAGE_KEY = "bgcaller_prototype_state_v1";
+
+        /* =========================================================================
+         * 1. Exact Localization Tables from BGCaller/Locales.lua
+         * ========================================================================= */
+        const LOCALES = {
+          esES: {
+            ADDON_NAME: "BG Caller",
+            ADDON_SUBTITLE: "Anuncios rapidos en ingles para Battlegrounds de WoW Classic Forever.",
+            AUTO_LABEL: "AUTO",
+            AUTO_OPTION: "Auto (Posicion del jugador)",
+            MANUAL_TAG: "FIJA",
+            NO_ZONE: "Sin zona",
+            PREVIEW_TAG: "VISTA PREVIA",
+            BTN_INC_1: "1",
+            BTN_INC_2: "2",
+            BTN_INC_3: "3",
+            BTN_INC_BIG: "+",
+            BTN_CLEAR: "CLR",
+            TT_DRAG: "Arrastra para mover la barra.\nClick derecho para abrir Opciones.",
+            TT_DRAG_LOCKED: "Barra bloqueada.\nDesbloquea en Opciones o con /bgc lock.",
+            TT_ZONE_BTN: "Zona actual objetivo para anuncios.\nClick izquierdo: elegir otra base.\nClick derecho: volver a posicion AUTO.",
+            TT_ZONE_HIDE: "Ocultar selector de zona (colapsar a la derecha)",
+            TT_ZONE_SHOW: "Mostrar selector de zona (expandir a la izquierda)\nBase actual: %s",
+            TT_INC_FMT: "Anunciar: %s",
+            BIND_INC_1: "Anunciar +1 enemigo",
+            BIND_INC_2: "Anunciar +2 enemigos",
+            BIND_INC_3: "Anunciar +3 enemigos",
+            BIND_INC_BIG: "Anunciar +BIG Inc",
+            BIND_CLEAR: "Anunciar Clear",
+            BIND_TOGGLE: "Mostrar/Ocultar barra",
+            BIND_RESET_AUTO: "Volver a zona AUTO",
+            BIND_CYCLE_ZONE: "Siguiente zona del BG",
+            OPT_TITLE: "BG Caller - Configuracion",
+            OPT_SECTION_GENERAL: "General y Barra",
+            OPT_SECTION_TEMPLATES: "Plantillas de Mensaje (siempre en ingles)",
+            OPT_SECTION_KEYS: "Atajos de Teclado (Keybindings)",
+            OPT_ONLY_IN_BG: "Mostrar barra solo dentro de un Battleground",
+            OPT_PREVIEW_OUTSIDE: "Activar vista previa fuera de BG (para posicionar/probar)",
+            OPT_LOCK_BAR: "Bloquear posicion de la barra (no arrastrable)",
+            OPT_HIDE_ZONE: "Ocultar selector de zona (barra compacta a la derecha)",
+            OPT_SHOW_CLEAR: "Mostrar boton Clear [CLR] en la barra",
+            OPT_AUTO_RESET: "Volver a posicion AUTO tras anunciar otra base",
+            OPT_USE_SHORT: "Usar abreviaturas cortas (LM, ST, GM, SC, AT...)",
+            OPT_CHANNEL: "Canal de salida",
+            OPT_PREVIEW_BG: "BG de vista previa (fuera de BG)",
+            OPT_SCALE: "Escala de la barra",
+            OPT_ALPHA: "Opacidad",
+            OPT_COOLDOWN: "Enfriamiento anti-spam (seg)",
+            OPT_TPL_INC: "Plantilla Inc (1-3) [{zone}, {count}]:",
+            OPT_TPL_BIG: "Plantilla BIG Inc [{zone}]:",
+            OPT_TPL_CLEAR: "Plantilla Clear [{zone}]:",
+            OPT_PRESET_FULL: "Estandar",
+            OPT_PRESET_SHORT: "Corta",
+            OPT_RESET_TPL: "Restablecer plantillas",
+            OPT_RESET_POS: "Restablecer posicion",
+            OPT_TEST_MSG: "Probar anuncio",
+            OPT_PREVIEW_LBL: "Vista previa:",
+            OPT_KEY_HINT: "Click izquierdo: asignar tecla | Click derecho: quitar | Esc: cancelar",
+            OPT_KEY_PRESS: "Pulsa una tecla...",
+            OPT_KEY_NONE: "Sin asignar",
+            OPT_OPEN_BLIZZ_KEYS: "Abrir Atajos de WoW",
+            OPT_COMBAT_ERR: "No se pueden cambiar atajos en combate.",
+            CH_AUTO: "Auto (BG / Banda / Grupo / Local)",
+            CH_INSTANCE: "Battleground (INSTANCE_CHAT)",
+            CH_RAID: "Banda (RAID)",
+            CH_PARTY: "Grupo (PARTY)",
+            CH_SAY: "Decir (SAY)",
+            CH_YELL: "Gritar (YELL)",
+            CH_LOCAL: "Solo vista previa local",
+            MSG_LOCKED: "Barra bloqueada.",
+            MSG_UNLOCKED: "Barra desbloqueada (arrastrable).",
+            MSG_POS_RESET: "Posicion de barra restablecida.",
+            MSG_TPL_RESET: "Plantillas restablecidas.",
+            MSG_AUTO_RESET: "Zona objetivo restablecida a posicion AUTO.",
+            MSG_COOLDOWN: "Espera %.1fs antes de volver a anunciar.",
+            MSG_SENT_PREVIEW: "[Vista previa] %s",
+            MSG_HELP: "Comandos: /bgc (toggle), /bgc config, /bgc lock, /bgc preview, /bgc auto, /bgc reset, /bgc coords",
+            MSG_COORDS: "BG: %s | uiMapID: %s | Pos: %s | Subzona: %s | Base detectada: %s",
+            MSG_KEY_BOUND: "Atajo asignado: %s -> %s",
+            MSG_KEY_UNBOUND: "Atajo eliminado: %s",
+          },
+          enUS: {
+            ADDON_NAME: "BG Caller",
+            ADDON_SUBTITLE: "One-click and keybound English callouts for WoW Classic Forever Battlegrounds.",
+            AUTO_LABEL: "AUTO",
+            AUTO_OPTION: "Auto (Player position)",
+            MANUAL_TAG: "PIN",
+            NO_ZONE: "No zone",
+            PREVIEW_TAG: "PREVIEW",
+            BTN_INC_1: "1",
+            BTN_INC_2: "2",
+            BTN_INC_3: "3",
+            BTN_INC_BIG: "+",
+            BTN_CLEAR: "CLR",
+            TT_DRAG: "Drag to move the bar.\nRight-click to open Options.",
+            TT_DRAG_LOCKED: "Bar is locked.\nUnlock in Options or with /bgc lock.",
+            TT_ZONE_BTN: "Current target zone for callouts.\nLeft-click: pick another base.\nRight-click: reset to AUTO position.",
+            TT_ZONE_HIDE: "Hide zone selector (collapse to the right)",
+            TT_ZONE_SHOW: "Show zone selector (expand to the left)\nCurrent base: %s",
+            TT_INC_FMT: "Announce: %s",
+            BIND_INC_1: "Announce +1 enemy",
+            BIND_INC_2: "Announce +2 enemies",
+            BIND_INC_3: "Announce +3 enemies",
+            BIND_INC_BIG: "Announce +BIG Inc",
+            BIND_CLEAR: "Announce Clear",
+            BIND_TOGGLE: "Toggle Action Bar",
+            BIND_RESET_AUTO: "Reset target zone to AUTO",
+            BIND_CYCLE_ZONE: "Cycle BG target zone",
+            OPT_TITLE: "BG Caller - Settings",
+            OPT_SECTION_GENERAL: "General & Action Bar",
+            OPT_SECTION_TEMPLATES: "Message Templates (always English)",
+            OPT_SECTION_KEYS: "Keybindings",
+            OPT_ONLY_IN_BG: "Show action bar only inside a Battleground",
+            OPT_PREVIEW_OUTSIDE: "Enable preview outside BG (position & test)",
+            OPT_LOCK_BAR: "Lock bar position (disable dragging)",
+            OPT_HIDE_ZONE: "Hide zone selector (compact right-aligned bar)",
+            OPT_SHOW_CLEAR: "Show Clear [CLR] button on the bar",
+            OPT_AUTO_RESET: "Auto-reset to player position after calling another base",
+            OPT_USE_SHORT: "Use short base abbreviations (LM, ST, GM, SC, AT...)",
+            OPT_CHANNEL: "Output channel",
+            OPT_PREVIEW_BG: "Preview BG (outside BG)",
+            OPT_SCALE: "Bar scale",
+            OPT_ALPHA: "Opacity",
+            OPT_COOLDOWN: "Anti-spam cooldown (sec)",
+            OPT_TPL_INC: "Inc template (1-3) [{zone}, {count}]:",
+            OPT_TPL_BIG: "BIG Inc template [{zone}]:",
+            OPT_TPL_CLEAR: "Clear template [{zone}]:",
+            OPT_PRESET_FULL: "Standard",
+            OPT_PRESET_SHORT: "Short",
+            OPT_RESET_TPL: "Reset templates",
+            OPT_RESET_POS: "Reset position",
+            OPT_TEST_MSG: "Test callout",
+            OPT_PREVIEW_LBL: "Preview:",
+            OPT_KEY_HINT: "Left-click: bind key | Right-click: clear | Esc: cancel",
+            OPT_KEY_PRESS: "Press a key...",
+            OPT_KEY_NONE: "Unbound",
+            OPT_OPEN_BLIZZ_KEYS: "Open WoW Keybindings",
+            OPT_COMBAT_ERR: "Cannot modify keybindings during combat.",
+            CH_AUTO: "Auto (BG / Raid / Party / Local)",
+            CH_INSTANCE: "Battleground (INSTANCE_CHAT)",
+            CH_RAID: "Raid (RAID)",
+            CH_PARTY: "Party (PARTY)",
+            CH_SAY: "Say (SAY)",
+            CH_YELL: "Yell (YELL)",
+            CH_LOCAL: "Local preview only",
+            MSG_LOCKED: "Bar locked.",
+            MSG_UNLOCKED: "Bar unlocked (draggable).",
+            MSG_POS_RESET: "Bar position reset.",
+            MSG_TPL_RESET: "Templates reset to defaults.",
+            MSG_AUTO_RESET: "Target zone reset to AUTO player position.",
+            MSG_COOLDOWN: "Wait %.1fs before sending another callout.",
+            MSG_SENT_PREVIEW: "[Preview] %s",
+            MSG_HELP: "Commands: /bgc (toggle), /bgc config, /bgc lock, /bgc preview, /bgc auto, /bgc reset, /bgc coords",
+            MSG_COORDS: "BG: %s | uiMapID: %s | Pos: %s | Subzone: %s | Detected base: %s",
+            MSG_KEY_BOUND: "Key bound: %s -> %s",
+            MSG_KEY_UNBOUND: "Key cleared: %s",
+          }
+        };
+
+        /* =========================================================================
+         * 2. Exact Battleground Data from BGCaller/Data/Battlegrounds.lua
+         * ========================================================================= */
+        const BG_ORDER = ["AB", "WSG", "DI", "AV"];
+        const BG_DATA = {
+          AB: {
+            id: "AB",
+            name: "Arathi Basin",
+            short: "AB",
+            uiMapID: 1461,
+            defaultZoneId: "BS",
+            zones: [
+              { id: "ST", short: "ST", name: "Stables", x: 0.383, y: 0.280, subzones: ["Stables", "Establos"] },
+              { id: "LM", short: "LM", name: "Lumber Mill", x: 0.385, y: 0.594, subzones: ["Lumber Mill", "Aserradero"] },
+              { id: "BS", short: "BS", name: "Blacksmith", x: 0.482, y: 0.444, subzones: ["Blacksmith", "Herrería", "Herreria"] },
+              { id: "GM", short: "GM", name: "Gold Mine", x: 0.590, y: 0.282, subzones: ["Gold Mine", "Mina de Oro"] },
+              { id: "FARM", short: "Farm", name: "Farm", x: 0.587, y: 0.584, subzones: ["Farm", "Granja"] }
+            ]
+          },
+          WSG: {
+            id: "WSG",
+            name: "Warsong Gulch",
+            short: "WSG",
+            uiMapID: 1460,
+            defaultZoneId: "MID",
+            zones: [
+              { id: "ALLY_BASE", short: "Ally Base", name: "Silverwing Hold", x: 0.500, y: 0.145, subzones: ["Silverwing Hold", "Bastión Ala de Plata"] },
+              { id: "ALLY_ROOF", short: "Ally Roof", name: "Alliance Roof", x: 0.495, y: 0.095, subzones: ["Silverwing Roof"], manualOnly: true },
+              { id: "ALLY_TUN", short: "Ally Tun", name: "Alliance Tunnel", x: 0.460, y: 0.260, subzones: ["Silverwing Tunnel", "Túnel Ala de Plata"] },
+              { id: "ALLY_RAMP", short: "Ally Ramp", name: "Alliance Ramp", x: 0.555, y: 0.275, subzones: ["Silverwing Ramp"] },
+              { id: "MID", short: "Mid", name: "Midfield", x: 0.500, y: 0.500, subzones: [] },
+              { id: "HORDE_RAMP", short: "Horde Ramp", name: "Horde Ramp", x: 0.445, y: 0.720, subzones: ["Warsong Ramp"] },
+              { id: "HORDE_TUN", short: "Horde Tun", name: "Horde Tunnel", x: 0.540, y: 0.735, subzones: ["Warsong Tunnel", "Túnel Grito de Guerra"] },
+              { id: "HORDE_BASE", short: "Horde Base", name: "Warsong Lumber Mill", x: 0.500, y: 0.855, subzones: ["Warsong Lumber Mill", "Aserradero Grito de Guerra"] },
+              { id: "ALLY_FLAG", short: "Ally Flag", name: "Alliance Flag", subzones: [], manualOnly: true },
+              { id: "HORDE_FLAG", short: "Horde Flag", name: "Horde Flag", subzones: [], manualOnly: true },
+              { id: "EFC", short: "EFC", name: "Enemy Flag Carrier", subzones: [], manualOnly: true }
+            ]
+          },
+          DI: {
+            id: "DI",
+            name: "Darkspear Islands",
+            short: "DI",
+            uiMapID: 2524,
+            defaultZoneId: "FLAG",
+            zones: [
+              { id: "SC", short: "SC", name: "Shipwreck Cove", x: 0.415, y: 0.434, subzones: ["Shipwreck Cove", "Cala del Naufragio"] },
+              { id: "AT", short: "AT", name: "Abandoned Tower", x: 0.616, y: 0.452, subzones: ["Abandoned Tower", "Torre Abandonada"] },
+              { id: "CAMP", short: "Camp", name: "The Camp", x: 0.421, y: 0.624, subzones: ["The Camp", "Camp", "El Campamento"] },
+              { id: "RUINS", short: "Ruins", name: "The Ruins", x: 0.613, y: 0.621, subzones: ["The Ruins", "Ruins", "Las Ruinas"] },
+              { id: "FLAG", short: "Flag", name: "Darkspear Flag", x: 0.511, y: 0.524, subzones: ["Darkspear Flag", "Bandera Lanza Negra"] }
+            ]
+          },
+          AV: {
+            id: "AV",
+            name: "Alterac Valley",
+            short: "AV",
+            uiMapID: 1459,
+            defaultZoneId: "SFGY",
+            zones: [
+              { id: "DB", short: "DB", name: "Dun Baldar", x: 0.420, y: 0.140, subzones: ["Dun Baldar"] },
+              { id: "SPGY", short: "SPGY", name: "Stormpike Graveyard", x: 0.495, y: 0.175, subzones: ["Stormpike Graveyard"] },
+              { id: "IWB", short: "IWB", name: "Icewing Bunker", x: 0.445, y: 0.305, subzones: ["Icewing Bunker"] },
+              { id: "SHGY", short: "SHGY", name: "Stonehearth Graveyard", x: 0.505, y: 0.365, subzones: ["Stonehearth Graveyard"] },
+              { id: "SHB", short: "SHB", name: "Stonehearth Bunker", x: 0.530, y: 0.435, subzones: ["Stonehearth Bunker"] },
+              { id: "SFGY", short: "SFGY", name: "Snowfall Graveyard", x: 0.450, y: 0.460, subzones: ["Snowfall Graveyard"] },
+              { id: "IBG", short: "IBG", name: "Iceblood Garrison", x: 0.455, y: 0.565, subzones: ["Iceblood Garrison"] },
+              { id: "IBGY", short: "IBGY", name: "Iceblood Graveyard", x: 0.510, y: 0.600, subzones: ["Iceblood Graveyard"] },
+              { id: "IBT", short: "IBT", name: "Iceblood Tower", x: 0.505, y: 0.665, subzones: ["Iceblood Tower"] },
+              { id: "TP", short: "TP", name: "Tower Point", x: 0.465, y: 0.725, subzones: ["Tower Point"] },
+              { id: "FWGY", short: "FWGY", name: "Frostwolf Graveyard", x: 0.500, y: 0.785, subzones: ["Frostwolf Graveyard"] },
+              { id: "FW", short: "FW Keep", name: "Frostwolf Keep", x: 0.490, y: 0.870, subzones: ["Frostwolf Keep"] }
+            ]
+          }
+        };
+
+        const CHANNEL_ORDER = ["AUTO", "INSTANCE_CHAT", "RAID", "PARTY", "SAY", "YELL", "LOCAL"];
+        const DEFAULT_TEMPLATES = {
+          inc: "{zone} inc +{count} enemies",
+          big: "{zone} +BIG Inc",
+          clear: "{zone} clear"
+        };
+        const SHORT_TEMPLATES = {
+          inc: "{zone} inc +{count}",
+          big: "{zone} +BIG Inc",
+          clear: "{zone} clear"
+        };
+        const BINDING_ROWS = [
+          { id: "BGCALLER_INC_1", labelKey: "BIND_INC_1" },
+          { id: "BGCALLER_INC_2", labelKey: "BIND_INC_2" },
+          { id: "BGCALLER_INC_3", labelKey: "BIND_INC_3" },
+          { id: "BGCALLER_INC_BIG", labelKey: "BIND_INC_BIG" },
+          { id: "BGCALLER_CLEAR", labelKey: "BIND_CLEAR" },
+          { id: "BGCALLER_CYCLE_ZONE", labelKey: "BIND_CYCLE_ZONE" },
+          { id: "BGCALLER_RESET_AUTO", labelKey: "BIND_RESET_AUTO" },
+          { id: "BGCALLER_TOGGLE", labelKey: "BIND_TOGGLE" }
+        ];
+
+        /* =========================================================================
+         * 3. Default State & Emulated SavedVariables + Mock WoW Environment
+         * ========================================================================= */
+        function defaultState() {
+          return {
+            db: {
+              onlyInBG: true,
+              previewOutsideBG: false,
+              locked: false,
+              hideZoneSelector: false,
+              showClear: true,
+              inputMode: false,
+              autoResetAfterCall: true,
+              useShortNames: true,
+              channel: "AUTO",
+              previewBG: "AB",
+              scale: 1.0,
+              alpha: 0.95,
+              cooldown: 1.0,
+              templateInc: DEFAULT_TEMPLATES.inc,
+              templateBig: DEFAULT_TEMPLATES.big,
+              templateClear: DEFAULT_TEMPLATES.clear,
+              pos: null
+            },
+            bindings: {
+              BGCALLER_INC_1: "NUMPAD1",
+              BGCALLER_INC_2: "NUMPAD2",
+              BGCALLER_INC_3: "NUMPAD3",
+              BGCALLER_INC_BIG: "NUMPADPLUS",
+              BGCALLER_CLEAR: "NUMPAD0",
+              BGCALLER_CYCLE_ZONE: null,
+              BGCALLER_RESET_AUTO: null,
+              BGCALLER_TOGGLE: null
+            },
+            mock: {
+              locale: "esES",
+              inBG: true,
+              bgId: "AB",
+              groupMode: "instance",
+              inCombat: false,
+              uiHidden: false,
+              px: 0.385,
+              py: 0.594
+            }
+          };
+        }
+
+        let app = defaultState();
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.db && parsed.mock) {
+              app = {
+                db: Object.assign(defaultState().db, parsed.db),
+                bindings: Object.assign(defaultState().bindings, parsed.bindings || {}),
+                mock: Object.assign(defaultState().mock, parsed.mock)
+              };
+            }
+          }
+        } catch (e) { /* ignore storage errors */ }
+
+        const runtime = {
+          manualZoneId: null,
+          lastSentAt: null,
+          lastCallTag: null,
+          lastCallZone: null,
+          pendingSecureUpdate: false,
+          cdTimerId: null,
+          forceHidden: false,
+          popupOpen: false,
+          optionsOpen: false,
+          activeKeyBindId: null
+        };
+
+        function logEvent(tag, text, kind) {
+          const el = document.getElementById("sim-event-log");
+          if (!el) return;
+          const line = document.createElement("div");
+          if (kind) line.className = "ev-" + kind;
+          const t = new Date().toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          line.textContent = "[" + t + "] " + tag + ": " + text;
+          el.appendChild(line);
+          el.scrollTop = el.scrollHeight;
+        }
+
+        function updateStatePills() {
+          const pCombat = document.getElementById("sim-pill-combat");
+          const pPending = document.getElementById("sim-pill-pending");
+          const pLast = document.getElementById("sim-pill-last");
+          if (pCombat) {
+            pCombat.textContent = app.mock.inCombat ? "COMBATE (LOCK)" : "NO COMBATE";
+            pCombat.className = "sim-pill " + (app.mock.inCombat ? "combat" : "ok");
+          }
+          if (pPending) {
+            pPending.textContent = "pending: " + (runtime.pendingSecureUpdate ? "true" : "false");
+            pPending.className = "sim-pill " + (runtime.pendingSecureUpdate ? "warn" : "");
+          }
+          if (pLast) {
+            pLast.textContent = "last: " + (runtime.lastCallZone ? (runtime.lastCallZone + (runtime.lastCallTag ? " " + runtime.lastCallTag : "")) : "none");
+          }
+        }
+
+        function markSecureDirty(reason) {
+          if (app.mock.inCombat) {
+            if (!runtime.pendingSecureUpdate) {
+              runtime.pendingSecureUpdate = true;
+              logEvent("InCombatLockdown", "queued (" + reason + ") -> PLAYER_REGEN_ENABLED", "warn");
+            }
+          } else {
+            logEvent("SecureAttr", "macrotext updated (" + reason + ")", "ok");
+          }
+          updateStatePills();
+        }
+
+        function flashButton(btn) {
+          if (!btn) return;
+          btn.classList.add("is-sent", "is-hotkey-press");
+          setTimeout(() => btn.classList.remove("is-hotkey-press"), 110);
+          setTimeout(() => btn.classList.remove("is-sent"), 280);
+        }
+
+        function persist() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
+          } catch (e) { /* ignore */ }
+        }
+
+        function L() {
+          return LOCALES[app.mock.locale] || LOCALES.enUS;
+        }
+
+        /* =========================================================================
+         * 4. WoW Text Formatting Helper (escape HTML first, then |cffRRGGBB...|r)
+         * ========================================================================= */
+        function escapeHtml(str) {
+          return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function formatWoWText(str) {
+          const safe = escapeHtml(str);
+          return safe
+            .replace(/\|cff([0-9a-fA-F]{6})([\s\S]*?)\|r/g, '<span style="color:#$1">$2</span>')
+            .replace(/\n/g, "<br/>");
+        }
+
+        /* =========================================================================
+         * 5. Ported Engine: Locator.lua & Announcer.lua
+         * ========================================================================= */
+        function getZone(bg, zoneId) {
+          if (!bg || !zoneId) return null;
+          return bg.zones.find(z => z.id === zoneId) || null;
+        }
+
+        function getDefaultZone(bg) {
+          if (!bg) return null;
+          return getZone(bg, bg.defaultZoneId) || bg.zones[0];
+        }
+
+        function getZoneLabel(zone, useShort) {
+          if (!zone) return "";
+          return useShort !== false ? (zone.short || zone.name || zone.id) : (zone.name || zone.short || zone.id);
+        }
+
+        function resolveContext() {
+          if (!app.mock.inBG) {
+            const pbg = BG_DATA[app.db.previewBG] || BG_DATA.AB;
+            return { bg: pbg, autoZone: getDefaultZone(pbg), method: "preview", mapID: null, px: null, py: null, subzone: "Orgrimmar" };
+          }
+          const bg = BG_DATA[app.mock.bgId] || BG_DATA.AB;
+          const px = app.mock.px;
+          const py = app.mock.py;
+
+          let bestZone = null;
+          let bestDistSq = Infinity;
+          for (const z of bg.zones) {
+            if (!z.manualOnly && typeof z.x === "number" && typeof z.y === "number") {
+              const dx = px - z.x;
+              const dy = py - z.y;
+              const d = dx * dx + dy * dy;
+              if (d < bestDistSq) {
+                bestDistSq = d;
+                bestZone = z;
+              }
+            }
+          }
+          const dist = Math.sqrt(bestDistSq);
+          if (bestZone && dist < 0.085) {
+            const sz = bestZone.subzones && bestZone.subzones.length
+              ? (app.mock.locale === "esES" && bestZone.subzones[1] ? bestZone.subzones[1] : bestZone.subzones[0])
+              : bestZone.name;
+            return { bg, autoZone: bestZone, method: "subzone", mapID: bg.uiMapID, px, py, subzone: sz };
+          }
+          if (bestZone) {
+            return { bg, autoZone: bestZone, method: "coords", mapID: bg.uiMapID, px, py, subzone: bg.name };
+          }
+          return { bg, autoZone: getDefaultZone(bg), method: "default", mapID: bg.uiMapID, px, py, subzone: "" };
+        }
+
+        function getTargetZone(ctx) {
+          if (runtime.manualZoneId) {
+            const mz = getZone(ctx.bg, runtime.manualZoneId);
+            if (mz) return { zone: mz, isManual: true };
+          }
+          return { zone: ctx.autoZone || getDefaultZone(ctx.bg), isManual: false };
+        }
+
+        function formatCallout(kind, zoneLabel, count) {
+          if (kind === "help") {
+            const z = runtime.lastCallZone || zoneLabel || "Mid";
+            return z + " HELP!";
+          }
+          const tpl = kind === "big" ? app.db.templateBig : kind === "clear" ? app.db.templateClear : app.db.templateInc;
+          const safeZone = zoneLabel || "Mid";
+          const safeCount = String(count == null ? 1 : count);
+          return String(tpl || "")
+            .replace(/\{zone\}/g, safeZone)
+            .replace(/\{count\}/g, safeCount)
+            .replace(/[\r\n]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+        }
+
+        function getPreviewMessage(kind, count) {
+          const ctx = resolveContext();
+          const t = getTargetZone(ctx);
+          return formatCallout(kind, getZoneLabel(t.zone, app.db.useShortNames), count);
+        }
+
+        function resolveChatChannel() {
+          const mode = app.db.channel || "AUTO";
+          const g = app.mock.groupMode;
+          if (mode === "LOCAL") return null;
+          if (mode !== "AUTO") {
+            if (mode === "INSTANCE_CHAT") return g === "instance" ? "INSTANCE_CHAT" : null;
+            if (mode === "RAID") return g === "raid" ? "RAID" : null;
+            if (mode === "PARTY") return (g === "party" || g === "raid") ? "PARTY" : null;
+            return mode;
+          }
+          if (app.mock.inBG || g === "instance") return "INSTANCE_CHAT";
+          if (g === "raid") return "RAID";
+          if (g === "party") return "PARTY";
+          return null;
+        }
+
+        function addChatLine(channel, text) {
+          const log = document.getElementById("sim-chat-log");
+          const div = document.createElement("div");
+          div.className = "chat-line";
+          if (channel === "INSTANCE_CHAT") {
+            div.classList.add("ch-instance");
+            div.textContent = "[Battleground] [You]: " + text;
+          } else if (channel === "RAID") {
+            div.classList.add("ch-raid");
+            div.textContent = "[Raid] [You]: " + text;
+          } else if (channel === "PARTY") {
+            div.classList.add("ch-party");
+            div.textContent = "[Party] [You]: " + text;
+          } else if (channel === "SAY") {
+            div.classList.add("ch-say");
+            div.textContent = "[You] says: " + text;
+          } else if (channel === "YELL") {
+            div.classList.add("ch-yell");
+            div.textContent = "[You] yells: " + text;
+          } else {
+            div.classList.add("ch-local");
+            div.innerHTML = formatWoWText("|cffa3c988[BG Caller]|r " + text);
+          }
+          log.appendChild(div);
+          log.scrollTop = log.scrollHeight;
+        }
+
+        function startCooldownOverlay(cdSec) {
+          const wrap = document.getElementById("bgc-actions-wrap");
+          const overlay = document.getElementById("bgc-cd-overlay");
+          const fill = document.getElementById("bgc-cd-fill");
+          if (runtime.cdTimerId) {
+            clearInterval(runtime.cdTimerId);
+            runtime.cdTimerId = null;
+          }
+          if (cdSec <= 0) {
+            overlay.classList.add("hidden");
+            wrap.classList.remove("is-cooling");
+            return;
+          }
+          const endAt = performance.now() + cdSec * 1000;
+          overlay.classList.remove("hidden");
+          wrap.classList.add("is-cooling");
+          const tick = () => {
+            const rem = Math.max(0, (endAt - performance.now()) / 1000);
+            if (rem <= 0.02) {
+              clearInterval(runtime.cdTimerId);
+              runtime.cdTimerId = null;
+              overlay.classList.add("hidden");
+              wrap.classList.remove("is-cooling");
+              return;
+            }
+            fill.style.width = ((rem / cdSec) * 100).toFixed(1) + "%";
+          };
+          tick();
+          runtime.cdTimerId = setInterval(tick, 40);
+        }
+
+        function announce(kind, count, sourceBtn) {
+          const now = performance.now() / 1000;
+          const cd = Number(app.db.cooldown) || 0;
+          if (cd > 0 && runtime.lastSentAt !== null) {
+            const elapsed = now - runtime.lastSentAt;
+            if (elapsed < cd) {
+              const overlay = document.getElementById("bgc-cd-overlay");
+              if (overlay) {
+                overlay.classList.add("cd-bump");
+                setTimeout(() => overlay.classList.remove("cd-bump"), 180);
+              }
+              addChatLine(null, L().MSG_COOLDOWN.replace("%.1f", (cd - elapsed).toFixed(1)));
+              logEvent("AntiSpam", "click blocked (" + (cd - elapsed).toFixed(1) + "s left)", "cd");
+              return;
+            }
+          }
+          const ctx = resolveContext();
+          const target = getTargetZone(ctx);
+          const zoneLabel = getZoneLabel(target.zone, app.db.useShortNames);
+          const msg = formatCallout(kind, zoneLabel, count);
+          if (!msg) return;
+
+          // Remember last zone for combat ! HELP button (without enemy count)
+          runtime.lastCallTag = null;
+          if (kind === "inc" || kind === "big" || kind === "clear") {
+            runtime.lastCallZone = zoneLabel;
+          }
+
+          if (sourceBtn) flashButton(sourceBtn);
+
+          runtime.lastSentAt = now;
+          startCooldownOverlay(cd);
+          const ch = resolveChatChannel();
+          const prefix = ch === "INSTANCE_CHAT" ? "/i " : ch === "RAID" ? "/raid " : ch === "PARTY" ? "/p " : ch === "SAY" ? "/s " : ch === "YELL" ? "/y " : "[local] ";
+          logEvent("PostClick", prefix + msg + (app.mock.inCombat ? " [combat]" : ""), app.mock.inCombat ? "combat" : "ok");
+          if (ch) {
+            addChatLine(ch, msg);
+          } else {
+            addChatLine(null, L().MSG_SENT_PREVIEW.replace("%s", msg));
+          }
+
+          if (target.isManual && app.db.autoResetAfterCall) {
+            runtime.manualZoneId = null;
+            markSecureDirty("auto-reset");
+          } else {
+            updateStatePills();
+          }
+          renderBar();
+          renderOptions();
+        }
+
+        function cycleZone() {
+          const ctx = resolveContext();
+          const curId = runtime.manualZoneId || (ctx.autoZone && ctx.autoZone.id);
+          const idx = ctx.bg.zones.findIndex(z => z.id === curId);
+          const next = ctx.bg.zones[(idx + 1) % ctx.bg.zones.length];
+          runtime.manualZoneId = next.id;
+          renderBar();
+          addChatLine(null, (next.short || next.name) + " - " + (next.name || next.short));
+        }
+
+        function resetAuto() {
+          runtime.manualZoneId = null;
+          renderBar();
+          addChatLine(null, L().MSG_AUTO_RESET);
+        }
+
+        /* =========================================================================
+         * 6. Render Action Bar & Zone Popup
+         * ========================================================================= */
+        const barEl = document.getElementById("bgc-bar");
+        const popupEl = document.getElementById("bgc-popup");
+        const zoneToggleEl = document.getElementById("bgc-zone-toggle");
+        const zoneBtnEl = document.getElementById("bgc-zone-btn");
+        const sepEl = barEl.querySelector(".bgc-sep");
+        const zoneLabelEl = document.getElementById("bgc-zone-label");
+        const btnClearEl = document.getElementById("bgc-btn-clear");
+
+        function shouldShowBar() {
+          if (app.mock.uiHidden || runtime.forceHidden) return false;
+          if (app.mock.inBG) return true;
+          if (app.db.previewOutsideBG) return true;
+          if (!app.db.onlyInBG) return true;
+          return false;
+        }
+
+        function applyBarPosition() {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          barEl.style.left = "auto";
+          if (app.db.pos && typeof app.db.pos.right === "number") {
+            const right = Math.max(4, Math.min(vw - 120, app.db.pos.right));
+            const top = Math.max(4, Math.min(vh - 44, app.db.pos.top));
+            barEl.style.right = right + "px";
+            barEl.style.top = top + "px";
+          } else if (app.db.pos && typeof app.db.pos.left === "number") {
+            barEl.style.left = Math.max(4, Math.min(vw - 260, app.db.pos.left)) + "px";
+            barEl.style.right = "auto";
+            barEl.style.top = Math.max(4, Math.min(vh - 44, app.db.pos.top)) + "px";
+          } else {
+            barEl.style.right = Math.round(vw * 0.42) + "px";
+            barEl.style.top = Math.round(vh * 0.16) + "px";
+          }
+        }
+
+        function renderPopup() {
+          const ctx = resolveContext();
+          const target = getTargetZone(ctx);
+          const l = L();
+
+          document.getElementById("bgc-popup-header").textContent =
+            ctx.bg.name + (ctx.method === "preview" ? " (" + l.PREVIEW_TAG + ")" : "");
+
+          const list = document.getElementById("bgc-popup-list");
+          list.innerHTML = "";
+
+          const autoBtn = document.createElement("button");
+          autoBtn.type = "button";
+          autoBtn.className = "wow-btn popup-row " + (!target.isManual ? "btn-dropdownItemActive" : "btn-dropdownItem");
+          autoBtn.innerHTML = '<span class="btn-label"></span>';
+          autoBtn.querySelector(".btn-label").textContent =
+            (ctx.autoZone && ctx.method !== "preview")
+              ? l.AUTO_LABEL + ": " + (ctx.autoZone.short || ctx.autoZone.name)
+              : l.AUTO_OPTION;
+          autoBtn.addEventListener("click", () => {
+            runtime.manualZoneId = null;
+            runtime.popupOpen = false;
+            markSecureDirty("zone:AUTO");
+            renderBar();
+          });
+          list.appendChild(autoBtn);
+
+          for (const zone of ctx.bg.zones) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const isSelected = target.isManual && target.zone && target.zone.id === zone.id;
+            const isAutoHere = ctx.autoZone && ctx.autoZone.id === zone.id && ctx.method !== "preview";
+            btn.className = "wow-btn popup-row "
+              + (isSelected ? "btn-dropdownItemActive" : "btn-dropdownItem")
+              + (isAutoHere ? " is-auto-here" : "");
+            const text = (zone.short && zone.name && zone.short !== zone.name)
+              ? zone.short + "  -  " + zone.name
+              : (zone.name || zone.short || zone.id);
+            btn.innerHTML = '<span class="btn-label"></span><span class="auto-dot"></span>';
+            btn.querySelector(".btn-label").textContent = text;
+            btn.addEventListener("click", () => {
+              runtime.manualZoneId = zone.id;
+              runtime.popupOpen = false;
+              markSecureDirty("zone:" + (zone.short || zone.id));
+              renderBar();
+            });
+            list.appendChild(btn);
+          }
+
+          popupEl.classList.toggle("hidden", !runtime.popupOpen);
+          if (runtime.popupOpen) {
+            const rect = barEl.getBoundingClientRect();
+            const needed = popupEl.offsetHeight + 12;
+            if (window.innerHeight - rect.bottom < needed) {
+              popupEl.classList.remove("below");
+              popupEl.classList.add("above");
+            } else {
+              popupEl.classList.remove("above");
+              popupEl.classList.add("below");
+            }
+          }
+        }
+
+        function renderBar() {
+          const ctx = resolveContext();
+          const target = getTargetZone(ctx);
+          const l = L();
+
+          barEl.style.transform = "scale(" + (Number(app.db.scale) || 1) + ")";
+          barEl.style.opacity = String(Number(app.db.alpha) || 1);
+          barEl.classList.toggle("locked", !!app.db.locked);
+          barEl.classList.toggle("is-manual", target.isManual);
+          barEl.classList.toggle("hidden", !shouldShowBar());
+
+          const zoneText = getZoneLabel(target.zone, app.db.useShortNames) || l.NO_ZONE;
+          let prefix;
+          if (target.isManual) {
+            prefix = "|cfffbbf24" + l.MANUAL_TAG + ":|r ";
+            zoneBtnEl.className = "wow-btn btn-zoneManual font-zone";
+          } else if (ctx.method === "preview") {
+            prefix = "|cff64748b" + ctx.bg.short + ":|r ";
+            zoneBtnEl.className = "wow-btn btn-zoneAuto font-zone";
+          } else {
+            prefix = "|cffa3c988" + l.AUTO_LABEL + ":|r ";
+            zoneBtnEl.className = "wow-btn btn-zoneAuto font-zone";
+          }
+          zoneLabelEl.innerHTML = formatWoWText(prefix + zoneText);
+          const hideZone = !!app.db.hideZoneSelector;
+          zoneToggleEl.querySelector(".btn-label").textContent = hideZone ? "<" : ">";
+          zoneToggleEl.className = "wow-btn font-small " + ((hideZone && target.isManual) ? "btn-zoneToggleManual" : "btn-zoneToggle");
+          zoneBtnEl.classList.toggle("hidden", hideZone);
+          sepEl.classList.toggle("hidden", hideZone);
+          if (hideZone) runtime.popupOpen = false;
+          btnClearEl.classList.toggle("hidden", !app.db.showClear);
+
+          // Responsive combat swap + configurable mode (Buttons vs Input)
+          const normalGroupEl = document.getElementById("bgc-normal-group");
+          const inputGroupEl = document.getElementById("bgc-input-group");
+          const helpBtnEl = document.getElementById("bgc-btn-help");
+          const inCombat = !!app.mock.inCombat;
+          const isInputMode = !!app.db.inputMode;
+          barEl.classList.toggle("in-combat", inCombat);
+          zoneBtnEl.disabled = inCombat;
+          zoneToggleEl.disabled = inCombat;
+          if (inCombat) runtime.popupOpen = false;
+          normalGroupEl.classList.toggle("hidden", inCombat || isInputMode);
+          inputGroupEl.classList.toggle("hidden", inCombat || !isInputMode);
+          helpBtnEl.classList.toggle("hidden", !inCombat);
+          helpBtnEl.querySelector(".btn-label").textContent = "! HELP";
+
+          updateStatePills();
+          renderPopup();
+          updateSceneVisuals(ctx);
+        }
+
+        function updateSceneVisuals(ctx) {
+          const vp = document.getElementById("wow-viewport");
+          vp.classList.remove("scene-ab", "scene-wsg", "scene-di", "scene-av", "scene-city");
+          const lbl = document.getElementById("scene-label");
+          if (!app.mock.inBG) {
+            vp.classList.add("scene-city");
+            lbl.textContent = "WoW Classic Forever (1.60.1 / 16001) - Orgrimmar (Outside BG)";
+          } else {
+            vp.classList.add("scene-" + ctx.bg.id.toLowerCase());
+            lbl.textContent = "WoW Classic Forever (1.60.1 / 16001) - " + ctx.bg.name + " (uiMapID: " + ctx.bg.uiMapID + ")";
+          }
+          vp.classList.toggle("ui-hidden", app.mock.uiHidden);
+          lbl.classList.toggle("hidden", app.mock.uiHidden);
+        }
+
+        /* =========================================================================
+         * 7. Render OptionsPanel (1:1 with UI/OptionsPanel.lua)
+         * ========================================================================= */
+        function getChannelLabel(ch) {
+          const l = L();
+          return ({
+            AUTO: l.CH_AUTO,
+            INSTANCE_CHAT: l.CH_INSTANCE,
+            RAID: l.CH_RAID,
+            PARTY: l.CH_PARTY,
+            SAY: l.CH_SAY,
+            YELL: l.CH_YELL,
+            LOCAL: l.CH_LOCAL
+          })[ch] || ch;
+        }
+
+        function formatBindingKey(id) {
+          const k = app.bindings[id];
+          return k ? k.replace("NUMPADPLUS", "Num +").replace("NUMPAD", "Num ") : L().OPT_KEY_NONE;
+        }
+
+        function renderOptions() {
+          const win = document.getElementById("bgc-options-window");
+          win.classList.toggle("hidden", !runtime.optionsOpen || app.mock.uiHidden);
+          if (!runtime.optionsOpen) return;
+
+          const l = L();
+          const content = document.getElementById("opt-content");
+          const pbg = BG_DATA[app.db.previewBG] || BG_DATA.AB;
+
+          content.innerHTML = "";
+
+          const h = document.createElement("h2");
+          h.className = "opt-title";
+          h.textContent = l.OPT_TITLE;
+          content.appendChild(h);
+
+          const sub = document.createElement("p");
+          sub.className = "opt-subtitle";
+          sub.textContent = l.ADDON_SUBTITLE;
+          content.appendChild(sub);
+
+          // Section 1: General & Action Bar
+          const sec1 = document.createElement("div");
+          sec1.className = "opt-section-title";
+          sec1.textContent = l.OPT_SECTION_GENERAL;
+          content.appendChild(sec1);
+
+          const checks = [
+            ["onlyInBG", l.OPT_ONLY_IN_BG],
+            ["previewOutsideBG", l.OPT_PREVIEW_OUTSIDE],
+            ["locked", l.OPT_LOCK_BAR],
+            ["hideZoneSelector", l.OPT_HIDE_ZONE],
+            ["inputMode", app.mock.locale === "esES" ? "Modo Input (numero + boton enviar)" : "Input Mode (count + send button)"],
+            ["showClear", l.OPT_SHOW_CLEAR],
+            ["autoResetAfterCall", l.OPT_AUTO_RESET],
+            ["useShortNames", l.OPT_USE_SHORT]
+          ];
+          for (const [key, label] of checks) {
+            const row = document.createElement("label");
+            row.className = "opt-check-row";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = !!app.db[key];
+            cb.addEventListener("change", () => {
+              app.db[key] = cb.checked;
+              persist();
+              if (key === "inputMode") syncModeBtn();
+              if (key === "inputMode" || key === "showClear" || key === "useShortNames") {
+                markSecureDirty("opt:" + key);
+              }
+              renderBar();
+              updatePreviewLine();
+            });
+            const txt = document.createElement("span");
+            txt.textContent = label;
+            row.appendChild(cb);
+            row.appendChild(txt);
+            content.appendChild(row);
+          }
+
+          // Channel selector
+          const chRow = document.createElement("div");
+          chRow.className = "opt-kv-row";
+          chRow.innerHTML = '<span class="opt-kv-label"></span>';
+          chRow.querySelector(".opt-kv-label").textContent = l.OPT_CHANNEL + ":";
+          const chBtn = document.createElement("button");
+          chBtn.type = "button";
+          chBtn.className = "wow-btn btn-secondary opt-cycle-btn";
+          chBtn.innerHTML = '<span class="btn-label"></span>';
+          chBtn.querySelector(".btn-label").textContent = getChannelLabel(app.db.channel);
+          chBtn.addEventListener("click", () => {
+            const i = CHANNEL_ORDER.indexOf(app.db.channel);
+            app.db.channel = CHANNEL_ORDER[(i + 1) % CHANNEL_ORDER.length];
+            persist();
+            renderOptions();
+          });
+          chRow.appendChild(chBtn);
+          content.appendChild(chRow);
+
+          // Preview BG selector
+          const bgRow = document.createElement("div");
+          bgRow.className = "opt-kv-row";
+          bgRow.innerHTML = '<span class="opt-kv-label"></span>';
+          bgRow.querySelector(".opt-kv-label").textContent = l.OPT_PREVIEW_BG + ":";
+          const bgBtn = document.createElement("button");
+          bgBtn.type = "button";
+          bgBtn.className = "wow-btn btn-secondary opt-cycle-btn";
+          bgBtn.innerHTML = '<span class="btn-label"></span>';
+          bgBtn.querySelector(".btn-label").textContent = pbg.name + " (" + pbg.short + ")";
+          bgBtn.addEventListener("click", () => {
+            const i = BG_ORDER.indexOf(app.db.previewBG);
+            app.db.previewBG = BG_ORDER[(i + 1) % BG_ORDER.length];
+            runtime.manualZoneId = null;
+            persist();
+            renderBar();
+            renderOptions();
+          });
+          bgRow.appendChild(bgBtn);
+          content.appendChild(bgRow);
+
+          // Sliders
+          const slidersWrap = document.createElement("div");
+          slidersWrap.className = "opt-sliders-grid";
+          const sliderDefs = [
+            ["scale", l.OPT_SCALE, 0.75, 1.5, 0.05, v => v.toFixed(2)],
+            ["alpha", l.OPT_ALPHA, 0.35, 1.0, 0.05, v => v.toFixed(2)],
+            ["cooldown", l.OPT_COOLDOWN, 0.0, 5.0, 0.5, v => v.toFixed(1) + "s"]
+          ];
+          for (const [key, label, min, max, step, fmt] of sliderDefs) {
+            const box = document.createElement("div");
+            box.className = "opt-slider-box";
+            const t = document.createElement("div");
+            t.className = "opt-slider-title";
+            t.innerHTML = escapeHtml(label) + ': <span style="color:#a3c988">' + fmt(Number(app.db[key])) + "</span>";
+            const inp = document.createElement("input");
+            inp.type = "range";
+            inp.min = min;
+            inp.max = max;
+            inp.step = step;
+            inp.value = app.db[key];
+            inp.addEventListener("input", () => {
+              app.db[key] = Number(inp.value);
+              t.innerHTML = escapeHtml(label) + ': <span style="color:#a3c988">' + fmt(Number(inp.value)) + "</span>";
+              persist();
+              renderBar();
+            });
+            const bnds = document.createElement("div");
+            bnds.className = "opt-slider-bounds";
+            bnds.innerHTML = "<span>" + min + "</span><span>" + max + "</span>";
+            box.appendChild(t);
+            box.appendChild(inp);
+            box.appendChild(bnds);
+            slidersWrap.appendChild(box);
+          }
+          content.appendChild(slidersWrap);
+
+          // Reset pos & Test callout
+          const actRow = document.createElement("div");
+          actRow.className = "opt-btn-row";
+          const resetPosBtn = document.createElement("button");
+          resetPosBtn.type = "button";
+          resetPosBtn.className = "wow-btn btn-secondary opt-btn-std";
+          resetPosBtn.innerHTML = '<span class="btn-label">' + escapeHtml(l.OPT_RESET_POS) + "</span>";
+          resetPosBtn.addEventListener("click", () => {
+            app.db.pos = null;
+            persist();
+            applyBarPosition();
+            addChatLine(null, l.MSG_POS_RESET);
+          });
+          const testBtn = document.createElement("button");
+          testBtn.type = "button";
+          testBtn.className = "wow-btn btn-primary opt-btn-std";
+          testBtn.innerHTML = '<span class="btn-label">' + escapeHtml(l.OPT_TEST_MSG) + "</span>";
+          testBtn.addEventListener("click", () => announce("inc", 3));
+          actRow.appendChild(resetPosBtn);
+          actRow.appendChild(testBtn);
+          content.appendChild(actRow);
+
+          // Section 2: Message Templates
+          const sec2 = document.createElement("div");
+          sec2.className = "opt-section-title";
+          sec2.textContent = l.OPT_SECTION_TEMPLATES;
+          content.appendChild(sec2);
+
+          const previewLine = document.createElement("div");
+          previewLine.className = "opt-preview-line";
+          function updatePreviewLine() {
+            previewLine.textContent =
+              l.OPT_PREVIEW_LBL + "  " + getPreviewMessage("inc", 3)
+              + "   |   " + getPreviewMessage("big")
+              + "   |   " + getPreviewMessage("clear");
+          }
+
+          const tplDefs = [
+            ["templateInc", l.OPT_TPL_INC, DEFAULT_TEMPLATES.inc],
+            ["templateBig", l.OPT_TPL_BIG, DEFAULT_TEMPLATES.big],
+            ["templateClear", l.OPT_TPL_CLEAR, DEFAULT_TEMPLATES.clear]
+          ];
+          for (const [key, label, fallback] of tplDefs) {
+            const grp = document.createElement("div");
+            grp.className = "opt-input-group";
+            const lbl = document.createElement("label");
+            lbl.className = "opt-input-label";
+            lbl.textContent = label;
+            const box = document.createElement("input");
+            box.type = "text";
+            box.className = "opt-editbox";
+            box.value = app.db[key];
+            box.addEventListener("input", () => {
+              app.db[key] = box.value.trim() ? box.value : fallback;
+              persist();
+              updatePreviewLine();
+            });
+            grp.appendChild(lbl);
+            grp.appendChild(box);
+            content.appendChild(grp);
+          }
+
+          const presetRow = document.createElement("div");
+          presetRow.className = "opt-btn-row";
+          const mkPreset = (txt, fn) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "wow-btn btn-secondary opt-btn-std";
+            b.innerHTML = '<span class="btn-label">' + escapeHtml(txt) + "</span>";
+            b.addEventListener("click", fn);
+            return b;
+          };
+          presetRow.appendChild(mkPreset(l.OPT_PRESET_FULL, () => {
+            app.db.templateInc = DEFAULT_TEMPLATES.inc;
+            app.db.templateBig = DEFAULT_TEMPLATES.big;
+            app.db.templateClear = DEFAULT_TEMPLATES.clear;
+            persist();
+            renderOptions();
+          }));
+          presetRow.appendChild(mkPreset(l.OPT_PRESET_SHORT, () => {
+            app.db.templateInc = SHORT_TEMPLATES.inc;
+            app.db.templateBig = SHORT_TEMPLATES.big;
+            app.db.templateClear = SHORT_TEMPLATES.clear;
+            persist();
+            renderOptions();
+          }));
+          presetRow.appendChild(mkPreset(l.OPT_RESET_TPL, () => {
+            app.db.templateInc = DEFAULT_TEMPLATES.inc;
+            app.db.templateBig = DEFAULT_TEMPLATES.big;
+            app.db.templateClear = DEFAULT_TEMPLATES.clear;
+            persist();
+            renderOptions();
+            addChatLine(null, l.MSG_TPL_RESET);
+          }));
+          content.appendChild(presetRow);
+          updatePreviewLine();
+          content.appendChild(previewLine);
+
+          // Section 3: Keybindings
+          const sec3 = document.createElement("div");
+          sec3.className = "opt-section-title";
+          sec3.textContent = l.OPT_SECTION_KEYS;
+          content.appendChild(sec3);
+
+          const hint = document.createElement("p");
+          hint.className = "opt-key-hint";
+          hint.textContent = l.OPT_KEY_HINT;
+          content.appendChild(hint);
+
+          for (const rowSpec of BINDING_ROWS) {
+            const row = document.createElement("div");
+            row.className = "opt-key-row";
+            const nm = document.createElement("span");
+            nm.className = "opt-key-name";
+            nm.textContent = l[rowSpec.labelKey];
+
+            const isListening = runtime.activeKeyBindId === rowSpec.id;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "wow-btn opt-key-btn " + (isListening ? "btn-keyListen" : "btn-keyBind");
+            btn.innerHTML = '<span class="btn-label"></span>';
+            btn.querySelector(".btn-label").textContent = isListening ? l.OPT_KEY_PRESS : formatBindingKey(rowSpec.id);
+            btn.addEventListener("click", () => {
+              if (app.mock.inCombat) {
+                addChatLine(null, l.OPT_COMBAT_ERR);
+                return;
+              }
+              runtime.activeKeyBindId = isListening ? null : rowSpec.id;
+              renderOptions();
+            });
+            btn.addEventListener("contextmenu", (ev) => {
+              ev.preventDefault();
+              if (app.mock.inCombat) {
+                addChatLine(null, l.OPT_COMBAT_ERR);
+                return;
+              }
+              runtime.activeKeyBindId = null;
+              app.bindings[rowSpec.id] = null;
+              persist();
+              addChatLine(null, l.MSG_KEY_UNBOUND.replace("%s", l[rowSpec.labelKey]));
+              renderOptions();
+            });
+
+            row.appendChild(nm);
+            row.appendChild(btn);
+            content.appendChild(row);
+          }
+
+          const blizzRow = document.createElement("div");
+          blizzRow.className = "opt-btn-row";
+          blizzRow.style.marginTop = "10px";
+          const openKeysBtn = document.createElement("button");
+          openKeysBtn.type = "button";
+          openKeysBtn.className = "wow-btn btn-secondary opt-btn-std";
+          openKeysBtn.innerHTML = '<span class="btn-label">' + escapeHtml(l.OPT_OPEN_BLIZZ_KEYS) + "</span>";
+          openKeysBtn.addEventListener("click", () => {
+            addChatLine(null, "[Mock] Settings.OpenToCategory(KEYBINDINGS_CATEGORY_ID)");
+          });
+          blizzRow.appendChild(openKeysBtn);
+          content.appendChild(blizzRow);
+        }
+
+        /* =========================================================================
+         * 8. Mini Tactical BG Map inside External Simulator (draggable player dot)
+         * ========================================================================= */
+        const mapSvg = document.getElementById("sim-map-svg");
+
+        function renderSimMap() {
+          const bg = BG_DATA[app.mock.bgId] || BG_DATA.AB;
+          const ctx = resolveContext();
+          const parts = [];
+
+          // Subtle grid
+          for (let i = 20; i < 100; i += 20) {
+            parts.push('<line x1="' + i + '" y1="0" x2="' + i + '" y2="100" stroke="#182230" stroke-width="0.5"/>');
+            parts.push('<line x1="0" y1="' + i + '" x2="100" y2="' + i + '" stroke="#182230" stroke-width="0.5"/>');
+          }
+
+          // Darkspear Islands twin-island silhouette / AB diamond / WSG road hint
+          if (bg.id === "DI") {
+            parts.push('<ellipse cx="51" cy="45" rx="22" ry="11" fill="#172a24" stroke="#2c4e43" stroke-width="0.8"/>');
+            parts.push('<ellipse cx="51" cy="63" rx="21" ry="10" fill="#231c18" stroke="#4d3b31" stroke-width="0.8"/>');
+            parts.push('<line x1="46" y1="52" x2="56" y2="52" stroke="#857452" stroke-width="2"/>');
+          } else if (bg.id === "WSG") {
+            parts.push('<rect x="36" y="10" width="28" height="80" fill="#111d1c" stroke="#27403e" stroke-width="0.7"/>');
+            parts.push('<line x1="36" y1="50" x2="64" y2="50" stroke="#2a3948" stroke-dasharray="2 2" stroke-width="0.6"/>');
+          } else if (bg.id === "AB") {
+            parts.push('<polygon points="34,24 64,24 64,64 34,64" fill="#132119" stroke="#294534" stroke-width="0.7"/>');
+          } else if (bg.id === "AV") {
+            parts.push('<rect x="35" y="10" width="26" height="82" fill="#17202b" stroke="#2e4057" stroke-width="0.7"/>');
+          }
+
+          for (const z of bg.zones) {
+            if (z.manualOnly || typeof z.x !== "number") continue;
+            const cx = (z.x * 100).toFixed(1);
+            const cy = (z.y * 100).toFixed(1);
+            const isAuto = ctx.bg.id === bg.id && ctx.autoZone && ctx.autoZone.id === z.id && app.mock.inBG;
+            const fill = isAuto ? "#a3c988" : "#64748b";
+            const r = isAuto ? "3.2" : "2.3";
+            parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="#0b0f17" stroke-width="0.7"/>');
+            parts.push('<text x="' + (z.x * 100).toFixed(1) + '" y="' + (z.y * 100 - 4.5).toFixed(1) + '" fill="' + (isAuto ? "#e2e8f0" : "#94a3b8") + '" font-size="5.2" text-anchor="middle" font-family="Segoe UI, sans-serif">' + escapeHtml(z.short) + '</text>');
+          }
+
+          // Player dot
+          const px = (app.mock.px * 100).toFixed(1);
+          const py = (app.mock.py * 100).toFixed(1);
+          parts.push('<circle cx="' + px + '" cy="' + py + '" r="3.6" fill="none" stroke="#38bdf8" stroke-width="1"/>');
+          parts.push('<circle cx="' + px + '" cy="' + py + '" r="1.8" fill="#38bdf8"/>');
+
+          mapSvg.innerHTML = parts.join("");
+          document.getElementById("sim-coords-text").textContent =
+            "Pos: " + app.mock.px.toFixed(3) + ", " + app.mock.py.toFixed(3);
+          document.getElementById("sim-subzone-text").textContent =
+            "Sub: " + (ctx.subzone || "n/a");
+        }
+
+        let mapDragging = false;
+        function updatePlayerFromPointer(ev) {
+          const rect = mapSvg.getBoundingClientRect();
+          app.mock.px = Math.max(0.05, Math.min(0.95, (ev.clientX - rect.left) / rect.width));
+          app.mock.py = Math.max(0.05, Math.min(0.95, (ev.clientY - rect.top) / rect.height));
+          persist();
+          renderSimMap();
+          renderBar();
+        }
+        mapSvg.addEventListener("pointerdown", (ev) => {
+          mapDragging = true;
+          mapSvg.setPointerCapture(ev.pointerId);
+          updatePlayerFromPointer(ev);
+        });
+        mapSvg.addEventListener("pointermove", (ev) => {
+          if (mapDragging) updatePlayerFromPointer(ev);
+        });
+        mapSvg.addEventListener("pointerup", () => { mapDragging = false; });
+
+        /* =========================================================================
+         * 9. Tooltips (GameTooltip emulation with viewport clamping)
+         * ========================================================================= */
+        const tooltipEl = document.getElementById("wow-tooltip");
+
+        function getTooltipText(key) {
+          const l = L();
+          const bindMap = {
+            inc1: "BGCALLER_INC_1",
+            inc2: "BGCALLER_INC_2",
+            inc3: "BGCALLER_INC_3",
+            big: "BGCALLER_INC_BIG",
+            clear: "BGCALLER_CLEAR"
+          };
+          if (key === "grip") {
+            return app.db.locked ? l.TT_DRAG_LOCKED : l.TT_DRAG;
+          }
+          if (key === "zoneToggle") {
+            if (app.mock.inCombat) {
+              return l.OPT_COMBAT_ERR;
+            }
+            if (app.db.hideZoneSelector) {
+              const ctx = resolveContext();
+              const target = getTargetZone(ctx);
+              const tag = target.isManual ? l.MANUAL_TAG : (ctx.method === "preview" ? ctx.bg.short : l.AUTO_LABEL);
+              const zName = getZoneLabel(target.zone, app.db.useShortNames) || l.NO_ZONE;
+              return l.TT_ZONE_SHOW.replace("%s", tag + ": " + zName);
+            }
+            return l.TT_ZONE_HIDE;
+          }
+          if (key === "zone") {
+            const ctx = resolveContext();
+            const target = getTargetZone(ctx);
+            const mode = target.isManual ? l.MANUAL_TAG : (ctx.method === "preview" ? l.PREVIEW_TAG : l.AUTO_LABEL);
+            const tName = (target.zone && (target.zone.name || target.zone.short)) || l.NO_ZONE;
+            if (app.mock.inCombat) {
+              return ctx.bg.name + " [" + mode + ": " + tName + "]\n|cfff87171Dropdown deshabilitado en combate (InCombatLockdown)|r";
+            }
+            return ctx.bg.name + " [" + mode + ": " + tName + "]\n|cff94a3b8" + l.TT_ZONE_BTN + "|r";
+          }
+          if (key === "optResize") {
+            return app.mock.locale === "esES"
+              ? "Arrastra: redimensionar ventana\nShift + Arrastrar: escalar (0.75-1.50)\nShift + Click: ciclar presets de escala"
+              : "Drag: resize window\nShift + Drag: scale (0.75-1.50)\nShift + Click: cycle scale presets";
+          }
+          if (key === "sendCustom") {
+            const val = (document.getElementById("bgc-enemy-input").value || "1").trim();
+            return l.TT_INC_FMT.replace("%s", "/i " + getPreviewMessage("inc", val));
+          }
+          if (key === "help") {
+            return l.TT_INC_FMT.replace("%s", "/i " + getPreviewMessage("help")) + "\n|cff94a3b8[RegisterStateDriver: combat]|r";
+          }
+          const kind = key === "big" ? "big" : key === "clear" ? "clear" : "inc";
+          const count = key === "inc1" ? 1 : key === "inc2" ? 2 : key === "inc3" ? 3 : null;
+          let text = l.TT_INC_FMT.replace("%s", getPreviewMessage(kind, count));
+          const bKey = app.bindings[bindMap[key]];
+          if (bKey) {
+            text += "\n|cff94a3b8[" + bKey.replace("NUMPADPLUS", "Num +").replace("NUMPAD", "Num ") + "]|r";
+          }
+          return text;
+        }
+
+        function showTooltip(target, ev) {
+          const key = target.getAttribute("data-tt");
+          if (!key) return;
+          tooltipEl.innerHTML = formatWoWText(getTooltipText(key));
+          tooltipEl.classList.remove("hidden");
+          positionTooltip(ev);
+        }
+
+        function positionTooltip(ev) {
+          if (tooltipEl.classList.contains("hidden")) return;
+          const pad = 12;
+          const tw = tooltipEl.offsetWidth;
+          const th = tooltipEl.offsetHeight;
+          let x = ev.clientX + 12;
+          let y = ev.clientY - th - 10;
+          if (x + tw > window.innerWidth - pad) x = window.innerWidth - tw - pad;
+          if (y < pad) y = ev.clientY + 18;
+          tooltipEl.style.left = Math.max(pad, x) + "px";
+          tooltipEl.style.top = Math.max(pad, y) + "px";
+        }
+
+        document.querySelectorAll("[data-tt]").forEach(el => {
+          el.addEventListener("mouseenter", (ev) => showTooltip(el, ev));
+          el.addEventListener("mousemove", positionTooltip);
+          el.addEventListener("mouseleave", () => tooltipEl.classList.add("hidden"));
+        });
+
+        /* =========================================================================
+         * 10. Bar Interactions, Dragging, Options Drag & Keyboard Shortcuts
+         * ========================================================================= */
+        barEl.querySelectorAll("[data-action]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            runtime.popupOpen = false;
+            renderPopup();
+            const action = btn.getAttribute("data-action");
+            const count = btn.getAttribute("data-count");
+            announce(action, count ? Number(count) : undefined, btn);
+          });
+        });
+
+        zoneToggleEl.addEventListener("click", () => {
+          // Ensure right edge is anchored before resizing so buttons never jump
+          const rect = barEl.getBoundingClientRect();
+          const right = Math.max(4, window.innerWidth - rect.right);
+          const top = Math.max(4, rect.top);
+          barEl.style.left = "auto";
+          barEl.style.right = right + "px";
+          barEl.style.top = top + "px";
+          app.db.pos = { right: Math.round(right), top: Math.round(top) };
+
+          app.db.hideZoneSelector = !app.db.hideZoneSelector;
+          runtime.popupOpen = false;
+          persist();
+          renderBar();
+          renderOptions();
+        });
+
+        zoneToggleEl.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          resetAuto();
+        });
+
+        zoneBtnEl.addEventListener("click", () => {
+          if (app.mock.inCombat) {
+            logEvent("InCombatLockdown", "dropdown blocked in combat", "warn");
+            return;
+          }
+          runtime.popupOpen = !runtime.popupOpen;
+          renderPopup();
+        });
+
+        zoneBtnEl.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          runtime.popupOpen = false;
+          resetAuto();
+        });
+
+        document.getElementById("bgc-grip").addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          runtime.optionsOpen = true;
+          renderOptions();
+        });
+
+        // Drag ActionBar when unlocked
+        let barDrag = null;
+        barEl.addEventListener("pointerdown", (ev) => {
+          if (app.db.locked) return;
+          if (ev.button !== 0) return;
+          if (ev.target.closest("button") && !ev.target.closest("#bgc-grip")) return;
+          if (ev.target.closest("#bgc-popup")) return;
+          const rect = barEl.getBoundingClientRect();
+          barDrag = { dx: rect.right - ev.clientX, dy: ev.clientY - rect.top };
+          barEl.classList.add("dragging");
+          runtime.popupOpen = false;
+          renderPopup();
+          ev.preventDefault();
+        });
+
+        window.addEventListener("pointermove", (ev) => {
+          if (barDrag) {
+            const right = Math.max(4, Math.min(window.innerWidth - 120, window.innerWidth - (ev.clientX + barDrag.dx)));
+            const top = Math.max(4, Math.min(window.innerHeight - 40, ev.clientY - barDrag.dy));
+            barEl.style.left = "auto";
+            barEl.style.right = right + "px";
+            barEl.style.top = top + "px";
+            app.db.pos = { right: Math.round(right), top: Math.round(top) };
+          }
+        });
+
+        window.addEventListener("pointerup", () => {
+          if (barDrag) {
+            barDrag = null;
+            barEl.classList.remove("dragging");
+            persist();
+          }
+        });
+
+        // Drag & Resize Options Window (drag = size, Shift+Drag = scale, Shift+Click = cycle presets)
+        const optWin = document.getElementById("bgc-options-window");
+        let optDrag = null;
+        let optResize = null;
+        let optScale = 1.0;
+        const optScalePresets = [0.85, 1.0, 1.15, 1.3];
+
+        function applyOptScale(s) {
+          optScale = Math.max(0.75, Math.min(1.5, Math.round(s * 20) / 20));
+          if (optWin.style.transform === "none" || !optWin.style.transform) {
+            optWin.style.transform = "scale(" + optScale + ")";
+          } else {
+            optWin.style.transform = "scale(" + optScale + ")";
+          }
+        }
+
+        function ensureOptTopLeft() {
+          const rect = optWin.getBoundingClientRect();
+          optWin.style.transform = "scale(" + optScale + ")";
+          optWin.style.left = rect.left + "px";
+          optWin.style.top = rect.top + "px";
+        }
+
+        document.getElementById("opt-drag-handle").addEventListener("pointerdown", (ev) => {
+          if (ev.target.closest("button")) return;
+          ensureOptTopLeft();
+          const rect = optWin.getBoundingClientRect();
+          optDrag = { dx: ev.clientX - rect.left, dy: ev.clientY - rect.top };
+          ev.preventDefault();
+        });
+
+        document.getElementById("opt-resize-grip").addEventListener("pointerdown", (ev) => {
+          if (ev.button !== 0) return;
+          ensureOptTopLeft();
+          optResize = {
+            startX: ev.clientX,
+            startY: ev.clientY,
+            startW: optWin.offsetWidth,
+            startH: optWin.offsetHeight,
+            startScale: optScale,
+            shift: ev.shiftKey,
+            moved: false
+          };
+          ev.preventDefault();
+        });
+
+        window.addEventListener("pointermove", (ev) => {
+          if (optDrag) {
+            optWin.style.left = Math.max(0, Math.min(window.innerWidth - 180, ev.clientX - optDrag.dx)) + "px";
+            optWin.style.top = Math.max(0, Math.min(window.innerHeight - 80, ev.clientY - optDrag.dy)) + "px";
+          } else if (optResize) {
+            const dx = ev.clientX - optResize.startX;
+            const dy = ev.clientY - optResize.startY;
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) optResize.moved = true;
+            if (optResize.shift) {
+              const delta = (dx + dy) / 360;
+              applyOptScale(optResize.startScale + delta);
+            } else {
+              const w = Math.max(440, Math.min(window.innerWidth - 24, optResize.startW + dx / optScale));
+              const h = Math.max(280, Math.min(window.innerHeight - 24, optResize.startH + dy / optScale));
+              optWin.style.width = Math.round(w) + "px";
+              optWin.style.height = Math.round(h) + "px";
+            }
+          }
+        });
+        window.addEventListener("pointerup", () => {
+          if (optResize && optResize.shift && !optResize.moved) {
+            const idx = optScalePresets.findIndex(v => Math.abs(v - optScale) < 0.04);
+            applyOptScale(optScalePresets[(idx + 1) % optScalePresets.length]);
+            logEvent("OptScale", "preset -> " + optScale.toFixed(2) + "x", "ok");
+          }
+          optDrag = null;
+          optResize = null;
+        });
+
+        document.getElementById("opt-close-btn").addEventListener("click", () => {
+          runtime.activeKeyBindId = null;
+          runtime.optionsOpen = false;
+          renderOptions();
+        });
+
+        // Global keyboard handler (keybind capture + live hotkeys + Escape)
+        function eventToWoWKey(ev) {
+          if (["Control", "Shift", "Alt", "Meta"].includes(ev.key)) return null;
+          let key = ev.code.startsWith("Numpad")
+            ? ev.code.replace("NumpadAdd", "NUMPADPLUS").replace("Numpad", "NUMPAD").toUpperCase()
+            : ev.key.toUpperCase();
+          if (key === " ") key = "SPACE";
+          let combo = "";
+          if (ev.ctrlKey) combo += "CTRL-";
+          if (ev.altKey) combo += "ALT-";
+          if (ev.shiftKey) combo += "SHIFT-";
+          return combo + key;
+        }
+
+        window.addEventListener("keydown", (ev) => {
+          if (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT") {
+            if (ev.key === "Escape") ev.target.blur();
+            return;
+          }
+
+          if (runtime.activeKeyBindId) {
+            ev.preventDefault();
+            if (ev.key === "Escape") {
+              runtime.activeKeyBindId = null;
+              renderOptions();
+              return;
+            }
+            const combo = eventToWoWKey(ev);
+            if (!combo) return;
+            const targetId = runtime.activeKeyBindId;
+            runtime.activeKeyBindId = null;
+            app.bindings[targetId] = combo;
+            persist();
+            const rowSpec = BINDING_ROWS.find(r => r.id === targetId);
+            addChatLine(null, L().MSG_KEY_BOUND.replace("%s", L()[rowSpec.labelKey]).replace("%s", combo));
+            renderOptions();
+            return;
+          }
+
+          if (ev.key === "Escape") {
+            if (runtime.popupOpen) {
+              runtime.popupOpen = false;
+              renderPopup();
+              return;
+            }
+            if (runtime.optionsOpen) {
+              runtime.optionsOpen = false;
+              renderOptions();
+              return;
+            }
+            return;
+          }
+
+          const combo = eventToWoWKey(ev);
+          if (!combo) return;
+          for (const [bindId, boundKey] of Object.entries(app.bindings)) {
+            if (boundKey && boundKey === combo) {
+              ev.preventDefault();
+              if (bindId === "BGCALLER_INC_1") announce("inc", 1, document.getElementById("bgc-btn-1"));
+              else if (bindId === "BGCALLER_INC_2") announce("inc", 2, document.getElementById("bgc-btn-2"));
+              else if (bindId === "BGCALLER_INC_3") announce("inc", 3, document.getElementById("bgc-btn-3"));
+              else if (bindId === "BGCALLER_INC_BIG") announce("big", undefined, document.getElementById("bgc-btn-big"));
+              else if (bindId === "BGCALLER_CLEAR") announce("clear", undefined, document.getElementById("bgc-btn-clear"));
+              else if (bindId === "BGCALLER_TOGGLE") {
+                runtime.forceHidden = shouldShowBar();
+                renderBar();
+              } else if (bindId === "BGCALLER_RESET_AUTO") resetAuto();
+              else if (bindId === "BGCALLER_CYCLE_ZONE") cycleZone();
+              break;
+            }
+          }
+        });
+
+        /* =========================================================================
+         * 11. Slash Commands & External Simulator Controls
+         * ========================================================================= */
+        function runSlash(raw) {
+          const cmd = raw.trim().toLowerCase().replace(/^\/bgcaller\s*/, "").replace(/^\/bgc\s*/, "");
+          const l = L();
+          if (cmd === "" || cmd === "toggle") {
+            runtime.forceHidden = shouldShowBar();
+            renderBar();
+          } else if (cmd === "config" || cmd === "opt" || cmd === "options") {
+            runtime.optionsOpen = true;
+            renderOptions();
+          } else if (cmd === "lock") {
+            app.db.locked = !app.db.locked;
+            persist();
+            renderBar();
+            renderOptions();
+            addChatLine(null, app.db.locked ? l.MSG_LOCKED : l.MSG_UNLOCKED);
+          } else if (cmd === "preview") {
+            app.db.previewOutsideBG = !app.db.previewOutsideBG;
+            runtime.forceHidden = false;
+            persist();
+            renderBar();
+            renderOptions();
+          } else if (cmd === "auto") {
+            resetAuto();
+          } else if (cmd === "reset") {
+            app.db.pos = null;
+            persist();
+            applyBarPosition();
+            addChatLine(null, l.MSG_POS_RESET);
+          } else if (cmd === "coords" || cmd === "debug") {
+            const ctx = resolveContext();
+            const posStr = ctx.px != null ? ctx.px.toFixed(3) + ", " + ctx.py.toFixed(3) : "n/a";
+            const baseStr = (ctx.autoZone ? (ctx.autoZone.short || ctx.autoZone.name) : "n/a") + " (" + ctx.method + ")";
+            addChatLine(null, l.MSG_COORDS
+              .replace("%s", ctx.bg ? ctx.bg.name : "none")
+              .replace("%s", String(ctx.mapID))
+              .replace("%s", posStr)
+              .replace("%s", ctx.subzone || "n/a")
+              .replace("%s", baseStr));
+          } else {
+            addChatLine(null, l.MSG_HELP);
+          }
+        }
+
+        function syncSimControls() {
+          document.getElementById("sim-locale").value = app.mock.locale;
+          document.getElementById("sim-inbg").value = app.mock.inBG ? "bg" : "outside";
+          document.getElementById("sim-bg").value = app.mock.bgId;
+          document.getElementById("sim-group").value = app.mock.groupMode;
+          document.getElementById("sim-combat").textContent = "Combate: " + (app.mock.inCombat ? "ON" : "OFF");
+          document.getElementById("sim-combat").classList.toggle("active", app.mock.inCombat);
+          document.getElementById("sim-altz").classList.toggle("active", app.mock.uiHidden);
+        }
+
+        document.getElementById("sim-toggle").addEventListener("click", () => {
+          const p = document.getElementById("sim-panel");
+          p.classList.toggle("collapsed");
+          document.getElementById("sim-chevron").textContent = p.classList.contains("collapsed") ? "[+]" : "[-]";
+        });
+
+        document.getElementById("sim-locale").addEventListener("change", (ev) => {
+          app.mock.locale = ev.target.value;
+          persist();
+          renderBar();
+          renderOptions();
+          renderSimMap();
+        });
+
+        document.getElementById("sim-inbg").addEventListener("change", (ev) => {
+          app.mock.inBG = ev.target.value === "bg";
+          persist();
+          renderBar();
+          renderOptions();
+          renderSimMap();
+        });
+
+        document.getElementById("sim-bg").addEventListener("change", (ev) => {
+          app.mock.bgId = ev.target.value;
+          const bg = BG_DATA[app.mock.bgId];
+          const dz = getDefaultZone(bg);
+          if (dz && typeof dz.x === "number") {
+            app.mock.px = dz.x;
+            app.mock.py = dz.y;
+          }
+          runtime.manualZoneId = null;
+          persist();
+          renderSimMap();
+          renderBar();
+          renderOptions();
+        });
+
+        document.getElementById("sim-group").addEventListener("change", (ev) => {
+          app.mock.groupMode = ev.target.value;
+          persist();
+        });
+
+        document.getElementById("sim-open-opt").addEventListener("click", () => {
+          runtime.optionsOpen = !runtime.optionsOpen;
+          renderOptions();
+        });
+
+        document.getElementById("sim-toggle-bar").addEventListener("click", () => {
+          runtime.forceHidden = shouldShowBar();
+          renderBar();
+        });
+
+        document.getElementById("sim-combat").addEventListener("click", () => {
+          app.mock.inCombat = !app.mock.inCombat;
+          if (app.mock.inCombat) {
+            runtime.popupOpen = false;
+            logEvent("PLAYER_REGEN_DISABLED", "StateDriver -> show [! HELP], hide normal/input", "combat");
+          } else {
+            logEvent("PLAYER_REGEN_ENABLED", "StateDriver -> restore " + (app.db.inputMode ? "Input" : "Buttons"), "ok");
+            if (runtime.pendingSecureUpdate) {
+              runtime.pendingSecureUpdate = false;
+              logEvent("FlushPending", "applied queued secure macrotext updates", "ok");
+            }
+          }
+          persist();
+          syncSimControls();
+          renderBar();
+        });
+
+        document.getElementById("sim-altz").addEventListener("click", () => {
+          app.mock.uiHidden = !app.mock.uiHidden;
+          if (app.mock.uiHidden) runtime.popupOpen = false;
+          persist();
+          syncSimControls();
+          renderBar();
+          renderOptions();
+        });
+
+        document.getElementById("sim-toggle-popup").addEventListener("click", () => {
+          if (app.mock.inCombat) {
+            logEvent("InCombatLockdown", "dropdown blocked in combat", "warn");
+            return;
+          }
+          if (!shouldShowBar()) {
+            runtime.forceHidden = false;
+            app.db.previewOutsideBG = true;
+          }
+          runtime.popupOpen = !runtime.popupOpen;
+          renderBar();
+        });
+
+        document.getElementById("bgc-cd-overlay").addEventListener("click", () => {
+          const overlay = document.getElementById("bgc-cd-overlay");
+          overlay.classList.add("cd-bump");
+          setTimeout(() => overlay.classList.remove("cd-bump"), 180);
+          logEvent("AntiSpam", "overlay absorbed rapid click", "cd");
+        });
+
+        document.getElementById("bgc-btn-send").addEventListener("click", (ev) => {
+          const val = (document.getElementById("bgc-enemy-input").value || "1").trim();
+          if (!val) return;
+          announce("inc", val, ev.currentTarget);
+        });
+
+        document.getElementById("bgc-enemy-input").addEventListener("input", (ev) => {
+          const val = (ev.target.value || "1").trim();
+          markSecureDirty("input:" + val);
+        });
+
+        document.getElementById("bgc-enemy-input").addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            const val = (ev.target.value || "1").trim();
+            if (val) announce("inc", val, document.getElementById("bgc-btn-send"));
+          }
+        });
+
+        const simModeBtn = document.getElementById("sim-toggle-mode");
+        function syncModeBtn() {
+          simModeBtn.textContent = "Modo: " + (app.db.inputMode ? "Input" : "Botones");
+          simModeBtn.classList.toggle("active", !!app.db.inputMode);
+        }
+        simModeBtn.addEventListener("click", () => {
+          app.db.inputMode = !app.db.inputMode;
+          markSecureDirty("mode:" + (app.db.inputMode ? "input" : "buttons"));
+          persist();
+          syncModeBtn();
+          renderBar();
+          renderOptions();
+        });
+        syncModeBtn();
+
+        document.getElementById("sim-clear-chat").addEventListener("click", () => {
+          document.getElementById("sim-chat-log").innerHTML = "";
+        });
+
+        document.getElementById("sim-chat-form").addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const inp = document.getElementById("sim-chat-input");
+          const val = inp.value.trim();
+          if (!val) return;
+          inp.value = "";
+          if (val.startsWith("/")) {
+            runSlash(val);
+          } else {
+            addChatLine("SAY", val);
+          }
+        });
+
+        document.getElementById("sim-reset-all").addEventListener("click", () => {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+          app = defaultState();
+          runtime.manualZoneId = null;
+          runtime.lastCallTag = null;
+          runtime.lastCallZone = null;
+          runtime.pendingSecureUpdate = false;
+          runtime.forceHidden = false;
+          runtime.popupOpen = false;
+          runtime.optionsOpen = false;
+          runtime.activeKeyBindId = null;
+          syncSimControls();
+          syncModeBtn();
+          applyBarPosition();
+          renderSimMap();
+          renderBar();
+          renderOptions();
+          const evLog = document.getElementById("sim-event-log");
+          if (evLog) evLog.innerHTML = "";
+          logEvent("Reset", "defaults restored", "ok");
+          addChatLine(null, "Simulator reset to defaults.");
+        });
+
+        // Boot
+        syncSimControls();
+        applyBarPosition();
+        renderSimMap();
+        renderBar();
+        renderOptions();
+        addChatLine(null, "BG Caller prototype ready. Try clicking the zone dropdown, [1][2][3][+][CLR], dragging the bar, or /bgc config.");
+      })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,23 @@
+## Interface: 16001, 11506, 11507, 11508, 11509
+## Title: |cffa3c988BG Caller|r
+## Notes: One-click and keybound Battleground incoming callouts in English for WoW Classic Forever (AB, WSG, Darkspear Islands, AV).
+## Notes-esES: Anuncios rapidos en ingles de enemigos entrantes en Battlegrounds de WoW Classic Forever (AB, WSG, Islas Lanza Negra, AV).
+## Notes-esMX: Anuncios rapidos en ingles de enemigos entrantes en Battlegrounds de WoW Classic Forever (AB, WSG, Islas Lanza Negra, AV).
+## Author: JINY Suite
+## Version: 1.0.0
+## SavedVariables: BGCallerDB
+## AddonCompartmentFunc: BGCaller_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: BGCaller_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: BGCaller_OnAddonCompartmentLeave
+## Category: PvP
+## Category-esES: JcJ
+## Category-esMX: JcJ
+
+Locales.lua
+Theme.lua
+Data\Battlegrounds.lua
+Engine\Locator.lua
+Engine\Announcer.lua
+UI\ActionBar.lua
+UI\OptionsPanel.lua
+Core.lua

@@ -1,0 +1,13 @@
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+.vscode/
+
+# Deploy backups
+tools/.backups/
+
+# Python cache
+__pycache__/
+*.py[cod]
