@@ -47,10 +47,7 @@ end
 function Announcer.FormatMessage(kind, zoneLabel, count)
     local db = ns.db or {}
     if kind == "help" then
-        local z = (ns.state and ns.state.lastCallZone) or zoneLabel or "Mid"
-        if z == "" then
-            z = "Mid"
-        end
+        local z = (zoneLabel and zoneLabel ~= "" and zoneLabel) or (ns.state and ns.state.lastCallZone) or "Mid"
         return SanitizeChatText(z .. " HELP!")
     end
 

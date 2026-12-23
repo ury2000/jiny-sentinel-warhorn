@@ -202,6 +202,8 @@ BG.DATA = {
                 subzones = {
                     "Shipwreck Cove",
                     "Cala del Naufragio",
+                    "Naufragio",
+                    "Shipwreck",
                 },
             },
             {
@@ -213,6 +215,8 @@ BG.DATA = {
                 subzones = {
                     "Abandoned Tower",
                     "Torre Abandonada",
+                    "Torre",
+                    "Tower",
                 },
             },
             {
@@ -225,6 +229,7 @@ BG.DATA = {
                     "The Camp",
                     "Camp",
                     "El Campamento",
+                    "Campamento",
                 },
             },
             {
@@ -237,6 +242,7 @@ BG.DATA = {
                     "The Ruins",
                     "Ruins",
                     "Las Ruinas",
+                    "Ruinas",
                 },
             },
             {
@@ -248,6 +254,7 @@ BG.DATA = {
                 subzones = {
                     "Darkspear Flag",
                     "Bandera Lanza Negra",
+                    "Bandera",
                 },
             },
         },
