@@ -301,9 +301,14 @@
       position: relative;
       z-index: 2;
       pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
       font-weight: 700;
       text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 0 1px 2px rgba(0,0,0,0.85);
     }
+    .btn-big .lbl { transform: translateY(-0.5px); }
     .hk {
       position: absolute;
       top: 2px; right: 3px;
@@ -374,8 +379,8 @@
     .bar-current .sep { width: 1px; height: 22px; background: #3b475e; }
     .bar-current .actions { gap: 7px; }
     .bar-current .btn { height: 28px; border-radius: 0; font-size: 12px; border: 1px solid #263146; }
-    .bar-current .btn-n { width: 30px; }
-    .bar-current .btn-big { width: 34px; }
+    .bar-current .btn-n { width: 28px; }
+    .bar-current .btn-big { width: 28px; font-size: 13px; }
     .bar-current .btn-clear { width: 42px; font-size: 10px; }
     .bar-current .btn-send { width: 46px; font-size: 10px; }
     .bar-current .c1 { background: #10202b; border-color: #1e4d6b; color: #7dd3fc; }
@@ -475,7 +480,7 @@
       filter: brightness(1.12);
     }
     .bar-wow-a .btn-n { width: 32px; font-size: 13px; }
-    .bar-wow-a .btn-big { width: 34px; font-size: 14px; }
+    .bar-wow-a .btn-big { width: 32px; font-size: 14px; }
     .bar-wow-a .btn-clear { width: 46px; font-size: 10px; }
     .bar-wow-a .btn-send { width: 50px; font-size: 10px; }
 
@@ -538,7 +543,7 @@
     .bar-wow-b .sep { width: 1px; height: 24px; background: rgba(var(--accent-rgb), 0.35); margin: 0 1px; }
     .bar-wow-b .actions { gap: 5px; }
     .bar-wow-b .btn-n { width: 32px; font-size: 13px; }
-    .bar-wow-b .btn-big { width: 34px; font-size: 14px; }
+    .bar-wow-b .btn-big { width: 32px; font-size: 14px; }
     .bar-wow-b .btn-clear { width: 46px; font-size: 10px; }
     .bar-wow-b .btn-send { width: 50px; font-size: 10px; }
     .bar-wow-b .c1 { color: #bae6fd; border-color: #2c6b94; background: linear-gradient(180deg, #163346 0%, #0b1924 100%); }
@@ -600,7 +605,7 @@
       border-radius: 2px;
     }
     .bar-wow-c .btn-n { width: 30px; font-size: 13px; }
-    .bar-wow-c .btn-big { width: 32px; font-size: 14px; }
+    .bar-wow-c .btn-big { width: 30px; font-size: 14px; }
     .bar-wow-c .btn-clear { width: 44px; font-size: 10px; }
     .bar-wow-c .btn-send { width: 48px; font-size: 10px; }
     .bar-wow-c .c1 { color: #7dd3fc; }

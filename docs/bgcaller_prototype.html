@@ -177,10 +177,58 @@
     #sw-normal-group, #sw-input-group, #sw-combat-group { display: inline-flex; align-items: center; gap: 7px; }
     #sw-actions-wrap.is-cooling > div { opacity: 0.58; }
 
-    .sw-btn-num { width: 30px; height: 28px; }
-    .sw-btn-big { width: 34px; height: 28px; }
-    .sw-btn-clear { width: 42px; height: 28px; }
-    .sw-btn-send { width: 46px; height: 28px; }
+    .sw-btn-num { width: 30px; height: 30px; }
+    .sw-btn-big { width: 30px; height: 30px; font-size: 13px; }
+    .sw-btn-clear { width: 42px; height: 30px; }
+    .sw-btn-send { width: 46px; height: 30px; }
+    .sw-btn-big .btn-label { transform: translateY(-0.5px); }
+    .sw-btn-num .btn-label, .sw-btn-big .btn-label { line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+
+    /* WoW Forever classic action bar style (client-matched rounded silver-bronze slots) */
+    #sw-bar.style-forever {
+      height: 46px; padding: 4px 6px; gap: 5px;
+      background: rgba(14, 13, 12, 0.80);
+      border: 1px solid #6e685d;
+      border-radius: 5px;
+      box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.85), 0 6px 16px rgba(0, 0, 0, 0.52);
+    }
+    #sw-bar.style-forever.in-combat {
+      border-color: #c81e45;
+      box-shadow: inset 0 1px 0 rgba(255, 130, 150, 0.22), 0 0 0 1px rgba(28, 4, 10, 0.9), 0 0 14px rgba(225, 29, 72, 0.38);
+    }
+    #sw-bar.style-forever #sw-zone-badge {
+      height: 36px; border-radius: 4px;
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(12, 16, 22, 0.90) 100%);
+      box-shadow: inset 0 1px 0 rgba(var(--accent-rgb), 0.36), 0 0 0 1px rgba(0, 0, 0, 0.82);
+    }
+    #sw-bar.style-forever.in-combat #sw-zone-badge {
+      background: linear-gradient(180deg, rgba(190, 18, 60, 0.36) 0%, rgba(28, 8, 12, 0.92) 100%);
+      border-color: #e11d48;
+    }
+    #sw-bar.style-forever .sw-sep { height: 26px; background: rgba(168, 158, 140, 0.28); }
+    #sw-bar.style-forever #sw-actions-wrap { height: 36px; }
+    #sw-bar.style-forever #sw-normal-group,
+    #sw-bar.style-forever #sw-input-group,
+    #sw-bar.style-forever #sw-combat-group { gap: 3px; }
+    #sw-bar.style-forever .wow-btn {
+      border-radius: 4px;
+      box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.22), inset 0 -2px 3px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 0, 0, 0.88);
+      overflow: hidden;
+    }
+    #sw-bar.style-forever .wow-btn::before {
+      content: ""; position: absolute; left: 1px; right: 1px; top: 1px; height: 42%;
+      border-radius: 3px 3px 0 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.02) 100%);
+    }
+    #sw-bar.style-forever .sw-btn-num { width: 36px; height: 36px; font-size: 14px; }
+    #sw-bar.style-forever .sw-btn-big { width: 36px; height: 36px; font-size: 15px; }
+    #sw-bar.style-forever .sw-btn-clear { width: 46px; height: 36px; }
+    #sw-bar.style-forever .sw-btn-send { width: 50px; height: 36px; }
+    #sw-bar.style-forever #sw-enemy-input {
+      width: 56px; height: 36px; border-radius: 4px; border-color: #8a8376;
+      background: rgba(10, 10, 9, 0.92);
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.85), 0 0 0 1px rgba(0,0,0,0.88);
+    }
 
     #sw-enemy-input {
       width: 60px; height: 28px; text-align: center;
@@ -630,6 +678,11 @@
           OPT_CHANNEL: "Dónde enviar los avisos",
           OPT_PREVIEW_BG: "Mapa para la vista previa",
           OPT_THEME: "Color del tema",
+          OPT_BAR_STYLE: "Estilo de la barra",
+          BAR_STYLE_JINY: "Casual",
+          BAR_STYLE_JINY_TT: "Diseño plano minimalista y moderno (estilo Jiny).",
+          BAR_STYLE_FOREVER: "Forever",
+          BAR_STYLE_FOREVER_TT: "Estilo clásico de las barras de acción de WoW Forever (slots biselados plata-bronce).",
           THEME_AUTO: "Auto (Forever)",
           THEME_HUNTER: "Cazador",
           THEME_MAGE: "Mago",
@@ -734,6 +787,11 @@
           OPT_CHANNEL: "Where to send callouts",
           OPT_PREVIEW_BG: "Map used for preview",
           OPT_THEME: "Theme color",
+          OPT_BAR_STYLE: "Bar style",
+          BAR_STYLE_JINY: "Casual",
+          BAR_STYLE_JINY_TT: "Flat, minimal modern layout (Jiny style).",
+          BAR_STYLE_FOREVER: "Forever",
+          BAR_STYLE_FOREVER_TT: "Classic WoW Forever action bar look (beveled silver-bronze slots).",
           THEME_AUTO: "Auto (Forever)",
           THEME_HUNTER: "Hunter",
           THEME_MAGE: "Mage",
@@ -927,7 +985,7 @@
           db: {
             onlyInBG: true, previewOutsideBG: false, locked: false, showClear: true,
             inputMode: false, useShortNames: true, channel: "AUTO", previewBG: "AB",
-            scale: 1.0, alpha: 0.95, cooldown: 1.0, theme: "AUTO",
+            scale: 1.0, alpha: 0.95, cooldown: 1.0, theme: "AUTO", barStyle: "jiny",
             templateInc: DEFAULT_TEMPLATES.inc, templateBig: DEFAULT_TEMPLATES.big,
             templateClear: DEFAULT_TEMPLATES.clear, templateHelp: DEFAULT_TEMPLATES.help,
             templateHelpBig: DEFAULT_TEMPLATES.helpBig, pos: null
@@ -1203,6 +1261,7 @@
         barEl.style.opacity = String(Number(app.db.alpha) || 1);
         barEl.classList.toggle("locked", !!app.db.locked);
         barEl.classList.toggle("in-combat", !!app.mock.inCombat);
+        barEl.classList.toggle("style-forever", app.db.barStyle === "forever");
 
         const zText = getZoneLabel(t.zone, app.db.useShortNames) || l.NO_ZONE;
         badgeEl.textContent = t.isManual ? (l.MANUAL_TAG + ": " + zText) : zText;
@@ -1423,6 +1482,29 @@
           swWrap.appendChild(b);
         }
         thRow.appendChild(thLbl); thRow.appendChild(swWrap); content.appendChild(thRow);
+
+        // Bar style selector (Casual / Jiny vs Forever action bar) on the same unified grid
+        const stRow = document.createElement("div"); stRow.className = "opt-theme-row";
+        const stLbl = document.createElement("span"); stLbl.className = "opt-kv-label";
+        const curStyle = app.db.barStyle === "forever" ? "forever" : "jiny";
+        const curStyleLabel = curStyle === "forever" ? l.BAR_STYLE_FOREVER : l.BAR_STYLE_JINY;
+        stLbl.innerHTML = escapeHtml(l.OPT_BAR_STYLE) + ': <span style="color:' + activeAccentHex + '">' + escapeHtml(curStyleLabel) + "</span>";
+        const stBtns = document.createElement("div"); stBtns.className = "opt-swatches";
+        for (const [id, label, tt] of [
+          ["jiny", l.BAR_STYLE_JINY, l.BAR_STYLE_JINY_TT],
+          ["forever", l.BAR_STYLE_FOREVER, l.BAR_STYLE_FOREVER_TT]
+        ]) {
+          const b = document.createElement("button"); b.type = "button";
+          b.className = "wow-btn opt-swatch-auto " + (curStyle === id ? "btn-primary" : "btn-secondary");
+          b.title = tt;
+          b.innerHTML = '<span class="btn-label"></span>';
+          b.querySelector(".btn-label").textContent = label;
+          b.addEventListener("click", () => {
+            app.db.barStyle = id; persist(); renderBar(); renderOptions();
+          });
+          stBtns.appendChild(b);
+        }
+        stRow.appendChild(stLbl); stRow.appendChild(stBtns); content.appendChild(stRow);
 
         // Responsive sliders (3 columns when wide, 2 columns otherwise)
         const slGrid = document.createElement("div"); slGrid.className = "opt-sliders-grid";

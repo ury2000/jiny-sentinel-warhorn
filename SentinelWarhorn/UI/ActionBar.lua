@@ -163,22 +163,96 @@ local function ApplyZoneBadgeStyle(inCombat, isManual)
         return
     end
     local Theme = ns.Theme
+    local isForever = ns.db and ns.db.barStyle == "forever"
     if inCombat then
-        bar:SetBackdropBorderColor(0.62, 0.07, 0.22, 1.0)
+        bar:SetBackdropColor(Theme.UnpackRGBA(isForever and { 0.08, 0.04, 0.05, 0.88 } or Theme.C.bgWindow))
+        bar:SetBackdropBorderColor(0.78, 0.12, 0.27, 1.0)
         bar.zoneBadge:SetBackdropColor(Theme.UnpackRGBA(Theme.C.bgCard))
-        bar.zoneBadge:SetBackdropBorderColor(0.62, 0.07, 0.22, 1.0)
+        bar.zoneBadge:SetBackdropBorderColor(0.78, 0.12, 0.27, 1.0)
         bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.crimsonText))
     elseif isManual then
         local st = Theme.ButtonStyles.zoneManual
-        bar:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.borderWindow))
+        bar:SetBackdropColor(Theme.UnpackRGBA(isForever and { 0.055, 0.051, 0.047, 0.82 } or Theme.C.bgWindow))
+        bar:SetBackdropBorderColor(Theme.UnpackRGBA(isForever and { 0.43, 0.41, 0.36, 1.0 } or Theme.C.borderWindow))
         bar.zoneBadge:SetBackdropColor(Theme.UnpackRGBA(st.bg))
         bar.zoneBadge:SetBackdropBorderColor(Theme.UnpackRGBA(st.border))
         bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(st.text))
     else
-        bar:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.borderWindow))
+        bar:SetBackdropColor(Theme.UnpackRGBA(isForever and { 0.055, 0.051, 0.047, 0.82 } or Theme.C.bgWindow))
+        bar:SetBackdropBorderColor(Theme.UnpackRGBA(isForever and { 0.43, 0.41, 0.36, 1.0 } or Theme.C.borderWindow))
         bar.zoneBadge:SetBackdropColor(Theme.UnpackRGBA(Theme.C.bgCard))
         bar.zoneBadge:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.sageBorder))
         bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
+    end
+end
+
+local function ApplyBarStyle()
+    if not bar then
+        return
+    end
+    local isForever = ns.db and ns.db.barStyle == "forever"
+    local barH = isForever and 44 or BAR_HEIGHT
+    local btnH = isForever and 34 or 30
+    local numW = btnH
+    local clearW = isForever and 46 or 42
+    local sendW = isForever and 50 or 46
+    local inputW = isForever and 56 or INPUT_W
+
+    bar:SetHeight(barH)
+    bar.zoneBadge:SetHeight(btnH)
+    bar.actionsWrap:SetHeight(btnH)
+    bar.enemyInput:SetSize(inputW, btnH)
+    if bar.sep then
+        bar.sep:SetHeight(isForever and 26 or 22)
+        if isForever then
+            bar.sep:SetColorTexture(0.66, 0.62, 0.55, 0.32)
+        else
+            bar.sep:SetColorTexture(ns.Theme.UnpackRGBA(ns.Theme.C.sep))
+        end
+    end
+
+    local squareBtns = {
+        bar.btn1, bar.btn2, bar.btn3, bar.btnBig,
+        bar.help1, bar.help2, bar.help3, bar.helpBig,
+    }
+    for _, b in ipairs(squareBtns) do
+        if b then
+            b:SetSize(numW, btnH)
+        end
+    end
+    if bar.btnClear then bar.btnClear:SetSize(clearW, btnH) end
+    if bar.btnInputClear then bar.btnInputClear:SetSize(clearW, btnH) end
+    if bar.btnSend then bar.btnSend:SetSize(sendW, btnH) end
+
+    local allBtns = {
+        bar.btn1, bar.btn2, bar.btn3, bar.btnBig, bar.btnClear,
+        bar.btnSend, bar.btnInputClear,
+        bar.help1, bar.help2, bar.help3, bar.helpBig,
+    }
+    for _, b in ipairs(allBtns) do
+        if b then
+            if not b._gloss then
+                local g = b:CreateTexture(nil, "ARTWORK")
+                g:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+                g:SetPoint("TOPRIGHT", b, "TOPRIGHT", -1, -1)
+                g:SetHeight(math.floor(btnH * 0.44))
+                g:SetColorTexture(1, 1, 1, 0.10)
+                b._gloss = g
+            end
+            b._gloss:SetHeight(math.floor(btnH * 0.44))
+            b._gloss:SetShown(isForever)
+            if b.label then
+                b.label:SetJustifyH("CENTER")
+                b.label:SetJustifyV("MIDDLE")
+                b.label:ClearAllPoints()
+                local yOff = (b._callKind == "big" or b._callKind == "helpBig") and 1 or 0
+                b.label:SetPoint("CENTER", b, "CENTER", 0, yOff)
+            end
+        end
+    end
+    if bar.zoneBadge and bar.zoneBadge._gloss then
+        bar.zoneBadge._gloss:SetHeight(math.floor(btnH * 0.44))
+        bar.zoneBadge._gloss:SetShown(isForever)
     end
 end
 
@@ -192,14 +266,14 @@ local function UpdateGripVisual()
     end
 end
 
-local function LayoutRow(parent, buttons)
+local function LayoutRow(parent, buttons, gap)
     local x = 0
     for _, b in ipairs(buttons) do
         b:ClearAllPoints()
         b:SetPoint("LEFT", parent, "LEFT", x, 0)
-        x = x + b:GetWidth() + BTN_GAP
+        x = x + b:GetWidth() + gap
     end
-    return math.max(0, x - BTN_GAP)
+    return math.max(0, x - gap)
 end
 
 local function UpdateLayout()
@@ -209,38 +283,42 @@ local function UpdateLayout()
     local showClear = not ns.db or ns.db.showClear ~= false
     local inputMode = ns.db and ns.db.inputMode == true
     local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
+    local isForever = ns.db and ns.db.barStyle == "forever"
+    local btnGap = isForever and 3 or BTN_GAP
+    local btnH = isForever and 34 or 30
+    local barH = isForever and 44 or BAR_HEIGHT
 
     local x = PAD_X
 
     bar.grip:ClearAllPoints()
     bar.grip:SetPoint("LEFT", bar, "LEFT", x, 0)
-    x = x + GRIP_W + BTN_GAP
+    x = x + GRIP_W + btnGap
 
     bar.zoneBadge:ClearAllPoints()
     bar.zoneBadge:SetPoint("LEFT", bar, "LEFT", x, 0)
-    x = x + bar.zoneBadge:GetWidth() + BTN_GAP + 2
+    x = x + bar.zoneBadge:GetWidth() + btnGap + 2
 
     bar.sep:ClearAllPoints()
     bar.sep:SetPoint("LEFT", bar, "LEFT", x, 0)
-    x = x + 1 + BTN_GAP + 2
+    x = x + 1 + btnGap + 2
 
     bar.actionsWrap:ClearAllPoints()
     bar.actionsWrap:SetPoint("LEFT", bar, "LEFT", x, 0)
 
     local normalW = LayoutRow(bar.normalGroup, showClear
         and { bar.btn1, bar.btn2, bar.btn3, bar.btnBig, bar.btnClear }
-        or { bar.btn1, bar.btn2, bar.btn3, bar.btnBig })
+        or { bar.btn1, bar.btn2, bar.btn3, bar.btnBig }, btnGap)
     bar.btnClear:SetShown(showClear)
-    bar.normalGroup:SetSize(normalW, BTN_HEIGHT)
+    bar.normalGroup:SetSize(normalW, btnH)
 
     local inputW = LayoutRow(bar.inputGroup, showClear
         and { bar.enemyInput, bar.btnSend, bar.btnInputClear }
-        or { bar.enemyInput, bar.btnSend })
+        or { bar.enemyInput, bar.btnSend }, btnGap)
     bar.btnInputClear:SetShown(showClear)
-    bar.inputGroup:SetSize(inputW, BTN_HEIGHT)
+    bar.inputGroup:SetSize(inputW, btnH)
 
-    local combatW = LayoutRow(bar.combatGroup, { bar.help1, bar.help2, bar.help3, bar.helpBig })
-    bar.combatGroup:SetSize(combatW, BTN_HEIGHT)
+    local combatW = LayoutRow(bar.combatGroup, { bar.help1, bar.help2, bar.help3, bar.helpBig }, btnGap)
+    bar.combatGroup:SetSize(combatW, btnH)
 
     local groupW
     if inCombat then
@@ -251,8 +329,8 @@ local function UpdateLayout()
         groupW = normalW
     end
 
-    bar.actionsWrap:SetSize(groupW, BTN_HEIGHT)
-    bar:SetSize(x + groupW + PAD_X, BAR_HEIGHT)
+    bar.actionsWrap:SetSize(groupW, btnH)
+    bar:SetSize(x + groupW + PAD_X, barH)
 end
 
 local function MakeActionTooltip(kind, count, isHelp)
@@ -366,6 +444,13 @@ function ActionBar.Create()
     zoneBadge.label:SetPoint("CENTER", zoneBadge, "CENTER", 0, 0)
     zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
 
+    zoneBadge._gloss = zoneBadge:CreateTexture(nil, "ARTWORK")
+    zoneBadge._gloss:SetPoint("TOPLEFT", zoneBadge, "TOPLEFT", 1, -1)
+    zoneBadge._gloss:SetPoint("TOPRIGHT", zoneBadge, "TOPRIGHT", -1, -1)
+    zoneBadge._gloss:SetHeight(14)
+    zoneBadge._gloss:SetColorTexture(1, 1, 1, 0.10)
+    zoneBadge._gloss:Hide()
+
     zoneBadge:SetScript("OnMouseUp", function(_, button)
         if button == "RightButton" and ns.state and ns.state.manualZoneId then
             if SentinelWarhorn_ResetAuto then
@@ -458,7 +543,7 @@ function ActionBar.Create()
     bar.btn1 = CreateCalloutButton(normalGroup, "SentinelWarhornBtn1", "inc1", fonts.btn, 30, L.BTN_INC_1, "inc", 1, false)
     bar.btn2 = CreateCalloutButton(normalGroup, "SentinelWarhornBtn2", "inc2", fonts.btn, 30, L.BTN_INC_2, "inc", 2, false)
     bar.btn3 = CreateCalloutButton(normalGroup, "SentinelWarhornBtn3", "inc3", fonts.btn, 30, L.BTN_INC_3, "inc", 3, false)
-    bar.btnBig = CreateCalloutButton(normalGroup, "SentinelWarhornBtnBig", "incBig", fonts.btn, 34, L.BTN_INC_BIG, "big", nil, false)
+    bar.btnBig = CreateCalloutButton(normalGroup, "SentinelWarhornBtnBig", "incBig", fonts.btn, 30, L.BTN_INC_BIG, "big", nil, false)
     bar.btnClear = CreateCalloutButton(normalGroup, "SentinelWarhornBtnClear", "clear", fonts.small, 42, L.BTN_CLEAR, "clear", nil, false)
 
     -- Out of combat (Input mode): [count] [SEND] [SAFE]
@@ -505,7 +590,7 @@ function ActionBar.Create()
     bar.help1 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn1", "inc1", fonts.btn, 30, L.BTN_INC_1, "help", 1, true)
     bar.help2 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn2", "inc2", fonts.btn, 30, L.BTN_INC_2, "help", 2, true)
     bar.help3 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn3", "inc3", fonts.btn, 30, L.BTN_INC_3, "help", 3, true)
-    bar.helpBig = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtnBig", "incBig", fonts.btn, 34, L.BTN_INC_BIG, "helpBig", nil, true)
+    bar.helpBig = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtnBig", "incBig", fonts.btn, 30, L.BTN_INC_BIG, "helpBig", nil, true)
 
     if RegisterStateDriver then
         RegisterStateDriver(bar.combatGroup, "visibility", "[combat] show; hide")
@@ -662,6 +747,7 @@ function ActionBar.Refresh()
     if bar.btnSend and bar.btnSend.SetStyle then
         bar.btnSend:SetStyle("primary")
     end
+    ApplyBarStyle()
     local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
     ApplyZoneBadgeStyle(inCombat, isManual)
     UpdateGripVisual()
