@@ -835,71 +835,10 @@ function OptionsPanel.Create()
         chatLines[4]:SetText("|cff" .. hex .. prefix .. p4 .. "|r  |cff64748b" .. L.OPT_CHAT_TAG_COMBAT .. "|r")
     end
 
-    -- Section 2: Keybindings (moved above collapsed advanced templates for faster scanning)
-    local keysWrap = CreateFrame("Frame", nil, lowerWrap)
-    keysWrap:SetPoint("TOPLEFT", chatBox, "BOTTOMLEFT", -18, -14)
-    keysWrap:SetPoint("TOPRIGHT", chatBox, "BOTTOMRIGHT", 24, -14)
-    keysWrap:SetHeight(180)
-
-    local ky = CreateSectionHeader(keysWrap, L.OPT_SECTION_KEYS, 0)
-    local keyHint = keysWrap:CreateFontString(nil, "OVERLAY")
-    keyHint:SetFontObject(fonts.small)
-    keyHint:SetPoint("TOPLEFT", keysWrap, "TOPLEFT", 18, ky)
-    keyHint:SetPoint("TOPRIGHT", keysWrap, "TOPRIGHT", -24, ky)
-    keyHint:SetJustifyH("LEFT")
-    keyHint:SetText(L.OPT_KEY_HINT)
-    keyHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
-    local keysGridTop = ky - 18
-
-    local keyRowItems = {}
-    for _, spec in ipairs(BINDING_ROWS) do
-        local rowLbl = keysWrap:CreateFontString(nil, "OVERLAY")
-        rowLbl:SetFontObject(fonts.body)
-        rowLbl:SetJustifyH("LEFT")
-        rowLbl:SetText(L[spec.labelKey] or spec.id)
-        rowLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
-
-        local bindBtn = Theme.CreateButton(keysWrap, "keyBind", fonts.body, function(self, button)
-            if button == "RightButton" then
-                StopKeyCapture()
-                ApplyBinding(self._bindingId, nil)
-            elseif button == "LeftButton" then
-                StartKeyCapture(self)
-            end
-        end)
-        bindBtn._defaultOnMouseDown = bindBtn:GetScript("OnMouseDown")
-        bindBtn._bindingId = spec.id
-        bindBtn:SetSize(120, 22)
-        bindBtn:SetLabel(FormatBindingKey(spec.id))
-
-        refreshers[#refreshers + 1] = function()
-            if activeKeyRow ~= bindBtn then
-                bindBtn:SetLabel(FormatBindingKey(spec.id))
-            end
-        end
-
-        keyRowItems[#keyRowItems + 1] = { label = rowLbl, btn = bindBtn }
-    end
-
-    local openKeysBtn = Theme.CreateButton(keysWrap, "secondary", fonts.body, function()
-        CloseActivePopup()
-        StopKeyCapture()
-        if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
-            Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
-        elseif KeyBindingFrame_LoadUI then
-            KeyBindingFrame_LoadUI()
-            if KeyBindingFrame and KeyBindingFrame.Show then
-                KeyBindingFrame:Show()
-            end
-        end
-    end)
-    openKeysBtn:SetSize(180, 24)
-    openKeysBtn:SetLabel(L.OPT_OPEN_BLIZZ_KEYS)
-
-    -- Section 3: Collapsible Advanced Message Templates (collapsed by default to save space)
+    -- Collapsible Advanced Options (Message Templates + Keybindings, collapsed by default)
     local advWrap = CreateFrame("Frame", nil, lowerWrap)
-    advWrap:SetPoint("TOPLEFT", keysWrap, "BOTTOMLEFT", 0, -14)
-    advWrap:SetPoint("TOPRIGHT", keysWrap, "BOTTOMRIGHT", 0, -14)
+    advWrap:SetPoint("TOPLEFT", chatBox, "BOTTOMLEFT", -18, -14)
+    advWrap:SetPoint("TOPRIGHT", chatBox, "BOTTOMRIGHT", 24, -14)
     advWrap:SetHeight(48)
 
     local advHeaderBtn = Theme.CreateButton(advWrap, "secondary", fonts.body, function()
@@ -924,7 +863,7 @@ function OptionsPanel.Create()
     local advBody = CreateFrame("Frame", nil, advWrap)
     advBody:SetPoint("TOPLEFT", advWrap, "TOPLEFT", 0, -32)
     advBody:SetPoint("TOPRIGHT", advWrap, "TOPRIGHT", 0, -32)
-    advBody:SetHeight(290)
+    advBody:SetHeight(500)
     advBody:Hide()
 
     local ay = CreateSectionHeader(advBody, L.OPT_SECTION_TEMPLATES, 0)
@@ -1002,8 +941,68 @@ function OptionsPanel.Create()
         presetShortBtn:SetStyle(TemplatesMatch(ns.Announcer.SHORT_TEMPLATES) and "primary" or "secondary")
     end
 
-    local advBodyHeight = math.abs(ay) + 38
-    advBody:SetHeight(advBodyHeight)
+    local advTemplatesBottomY = ay - 38
+
+    -- Keybindings inside Advanced Options (responsive 2-column grid)
+    local keysWrap = CreateFrame("Frame", nil, advBody)
+    keysWrap:SetPoint("TOPLEFT", advBody, "TOPLEFT", 0, advTemplatesBottomY)
+    keysWrap:SetPoint("TOPRIGHT", advBody, "TOPRIGHT", 0, advTemplatesBottomY)
+    keysWrap:SetHeight(180)
+
+    local ky = CreateSectionHeader(keysWrap, L.OPT_SECTION_KEYS, 0)
+    local keyHint = keysWrap:CreateFontString(nil, "OVERLAY")
+    keyHint:SetFontObject(fonts.small)
+    keyHint:SetPoint("TOPLEFT", keysWrap, "TOPLEFT", 18, ky)
+    keyHint:SetPoint("TOPRIGHT", keysWrap, "TOPRIGHT", -24, ky)
+    keyHint:SetJustifyH("LEFT")
+    keyHint:SetText(L.OPT_KEY_HINT)
+    keyHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    local keysGridTop = ky - 18
+
+    local keyRowItems = {}
+    for _, spec in ipairs(BINDING_ROWS) do
+        local rowLbl = keysWrap:CreateFontString(nil, "OVERLAY")
+        rowLbl:SetFontObject(fonts.body)
+        rowLbl:SetJustifyH("LEFT")
+        rowLbl:SetText(L[spec.labelKey] or spec.id)
+        rowLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
+
+        local bindBtn = Theme.CreateButton(keysWrap, "keyBind", fonts.body, function(self, button)
+            if button == "RightButton" then
+                StopKeyCapture()
+                ApplyBinding(self._bindingId, nil)
+            elseif button == "LeftButton" then
+                StartKeyCapture(self)
+            end
+        end)
+        bindBtn._defaultOnMouseDown = bindBtn:GetScript("OnMouseDown")
+        bindBtn._bindingId = spec.id
+        bindBtn:SetSize(120, 22)
+        bindBtn:SetLabel(FormatBindingKey(spec.id))
+
+        refreshers[#refreshers + 1] = function()
+            if activeKeyRow ~= bindBtn then
+                bindBtn:SetLabel(FormatBindingKey(spec.id))
+            end
+        end
+
+        keyRowItems[#keyRowItems + 1] = { label = rowLbl, btn = bindBtn }
+    end
+
+    local openKeysBtn = Theme.CreateButton(keysWrap, "secondary", fonts.body, function()
+        CloseActivePopup()
+        StopKeyCapture()
+        if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
+            Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
+        elseif KeyBindingFrame_LoadUI then
+            KeyBindingFrame_LoadUI()
+            if KeyBindingFrame and KeyBindingFrame.Show then
+                KeyBindingFrame:Show()
+            end
+        end
+    end)
+    openKeysBtn:SetSize(180, 24)
+    openKeysBtn:SetLabel(L.OPT_OPEN_BLIZZ_KEYS)
 
     layoutDynamic = function(contentWidth)
         local availW = math.max(460, (contentWidth or content:GetWidth() or 560) - 42)
@@ -1092,13 +1091,15 @@ function OptionsPanel.Create()
         local keysH = math.abs(keysBottomY) + 30
         keysWrap:SetHeight(keysH)
 
-        -- Collapsible Advanced Templates section
+        -- Collapsible Advanced Options (Message Templates + Keybindings)
         advHeaderBtn:SetLabel(advancedOpen and L.OPT_ADV_HIDE or L.OPT_ADV_SHOW)
         advBody:SetShown(advancedOpen)
+        local advBodyHeight = math.abs(advTemplatesBottomY) + keysH
+        advBody:SetHeight(advBodyHeight)
         local advH = advancedOpen and (32 + advBodyHeight) or 30
         advWrap:SetHeight(advH)
 
-        local lowerH = 36 + 86 + 14 + keysH + 14 + advH + 30
+        local lowerH = 36 + 86 + 14 + advH + 30
         lowerWrap:SetHeight(lowerH)
         content:SetHeight(topOffsetBeforeTheme + themeH + 14 + slH + 10 + lowerH)
     end

@@ -609,7 +609,7 @@
           OPT_COMBAT_NOTICE: "En combate: los cambios en botones seguros o atajos se aplicarán al salir de combate.",
           OPT_SECTION_GENERAL: "General y Barra",
           OPT_SECTION_TEMPLATES: "Opciones avanzadas: Plantillas de mensaje",
-          OPT_SECTION_TEMPLATES_HINT: "Solo necesario si quieres cambiar el texto en inglés que se envía al chat.",
+          OPT_SECTION_TEMPLATES_HINT: "Personaliza plantillas de mensaje en inglés y atajos de teclado.",
           OPT_CHAT_PREVIEW_TITLE: "Vista previa del chat (siempre en inglés)",
           OPT_CHAT_TAG_COMBAT: "(combate)",
           OPT_ADV_SHOW: "[+] Mostrar opciones avanzadas",
@@ -713,7 +713,7 @@
           OPT_COMBAT_NOTICE: "In combat: secure bar and keybinding changes will apply after combat ends.",
           OPT_SECTION_GENERAL: "General & Action Bar",
           OPT_SECTION_TEMPLATES: "Advanced Options: Message Templates",
-          OPT_SECTION_TEMPLATES_HINT: "Only needed if you want to customize the English text sent to chat.",
+          OPT_SECTION_TEMPLATES_HINT: "Customize English message templates and keybindings.",
           OPT_CHAT_PREVIEW_TITLE: "Chat preview (always English)",
           OPT_CHAT_TAG_COMBAT: "(combat)",
           OPT_ADV_SHOW: "[+] Show advanced options",
@@ -1507,68 +1507,7 @@
         }
         content.appendChild(chatBox);
 
-        // Section 2: Keybindings (responsive 2-column grid for readability)
-        const s3 = document.createElement("div"); s3.className = "opt-section-title"; s3.textContent = l.OPT_SECTION_KEYS;
-        content.appendChild(s3);
-        const kHint = document.createElement("p"); kHint.className = "opt-section-hint"; kHint.textContent = l.OPT_KEY_HINT;
-        content.appendChild(kHint);
-
-        const keysGrid = document.createElement("div"); keysGrid.className = "opt-keys-grid";
-        for (const spec of BINDING_ROWS) {
-          const row = document.createElement("div"); row.className = "opt-key-row";
-          const name = document.createElement("span"); name.className = "opt-key-name"; name.textContent = l[spec.labelKey];
-          const btn = document.createElement("button"); btn.type = "button";
-          const listening = runtime.activeKeyBindId === spec.id;
-          btn.className = "wow-btn opt-key-btn " + (listening ? "btn-keyListen" : "btn-keyBind");
-          btn.innerHTML = '<span class="btn-label"></span>';
-          btn.querySelector(".btn-label").textContent = listening ? l.OPT_KEY_PRESS : formatBindingKey(spec.id);
-          btn.addEventListener("click", () => {
-            if (app.mock.inCombat) { addChatLine(null, l.OPT_COMBAT_ERR); return; }
-            runtime.activePopupId = null;
-            runtime.activeKeyBindId = listening ? null : spec.id;
-            renderOptions();
-          });
-          btn.addEventListener("contextmenu", (e) => {
-            e.preventDefault();
-            runtime.activeKeyBindId = null;
-            applyBinding(spec.id, null);
-          });
-          btn.addEventListener("mousedown", (e) => {
-            if (runtime.activeKeyBindId !== spec.id) return;
-            if (e.button === 1 || e.button === 3 || e.button === 4) {
-              e.preventDefault();
-              const map = { 1: "BUTTON3", 3: "BUTTON4", 4: "BUTTON5" };
-              let combo = "";
-              if (e.ctrlKey) combo += "CTRL-";
-              if (e.altKey) combo += "ALT-";
-              if (e.shiftKey) combo += "SHIFT-";
-              combo += map[e.button];
-              runtime.activeKeyBindId = null;
-              applyBinding(spec.id, combo);
-            }
-          });
-          btn.addEventListener("wheel", (e) => {
-            if (runtime.activeKeyBindId !== spec.id) return;
-            e.preventDefault();
-            let combo = "";
-            if (e.ctrlKey) combo += "CTRL-";
-            if (e.altKey) combo += "ALT-";
-            if (e.shiftKey) combo += "SHIFT-";
-            combo += e.deltaY < 0 ? "MOUSEWHEELUP" : "MOUSEWHEELDOWN";
-            runtime.activeKeyBindId = null;
-            applyBinding(spec.id, combo);
-          }, { passive: false });
-          row.appendChild(name); row.appendChild(btn); keysGrid.appendChild(row);
-        }
-        content.appendChild(keysGrid);
-
-        const blizzRow = document.createElement("div"); blizzRow.className = "opt-btn-row"; blizzRow.style.marginTop = "8px";
-        const blizzBtn = document.createElement("button"); blizzBtn.type = "button"; blizzBtn.className = "wow-btn btn-secondary opt-btn-std";
-        blizzBtn.innerHTML = '<span class="btn-label"></span>'; blizzBtn.querySelector(".btn-label").textContent = l.OPT_OPEN_BLIZZ_KEYS;
-        blizzBtn.addEventListener("click", () => addChatLine(null, "[Mock] Opened WoW Keybindings panel."));
-        blizzRow.appendChild(blizzBtn); content.appendChild(blizzRow);
-
-        // Section 3: Collapsible Advanced Message Templates (collapsed by default)
+        // Collapsible Advanced Options (Message Templates + Keybindings, collapsed by default)
         const advRow = document.createElement("div"); advRow.className = "opt-adv-toggle-row";
         const advBtn = document.createElement("button"); advBtn.type = "button";
         advBtn.className = "wow-btn btn-secondary opt-btn-std";
@@ -1640,6 +1579,68 @@
             persist(); renderOptions(); addChatLine(null, l.MSG_TPL_RESET);
           });
           pRow.appendChild(fullBtn); pRow.appendChild(shortBtn); pRow.appendChild(resetTplBtn); advBody.appendChild(pRow);
+
+          // Keybindings inside Advanced Options (responsive 2-column grid)
+          const s3 = document.createElement("div"); s3.className = "opt-section-title"; s3.textContent = l.OPT_SECTION_KEYS;
+          advBody.appendChild(s3);
+          const kHint = document.createElement("p"); kHint.className = "opt-section-hint"; kHint.textContent = l.OPT_KEY_HINT;
+          advBody.appendChild(kHint);
+
+          const keysGrid = document.createElement("div"); keysGrid.className = "opt-keys-grid";
+          for (const spec of BINDING_ROWS) {
+            const row = document.createElement("div"); row.className = "opt-key-row";
+            const name = document.createElement("span"); name.className = "opt-key-name"; name.textContent = l[spec.labelKey];
+            const btn = document.createElement("button"); btn.type = "button";
+            const listening = runtime.activeKeyBindId === spec.id;
+            btn.className = "wow-btn opt-key-btn " + (listening ? "btn-keyListen" : "btn-keyBind");
+            btn.innerHTML = '<span class="btn-label"></span>';
+            btn.querySelector(".btn-label").textContent = listening ? l.OPT_KEY_PRESS : formatBindingKey(spec.id);
+            btn.addEventListener("click", () => {
+              if (app.mock.inCombat) { addChatLine(null, l.OPT_COMBAT_ERR); return; }
+              runtime.activePopupId = null;
+              runtime.activeKeyBindId = listening ? null : spec.id;
+              renderOptions();
+            });
+            btn.addEventListener("contextmenu", (e) => {
+              e.preventDefault();
+              runtime.activeKeyBindId = null;
+              applyBinding(spec.id, null);
+            });
+            btn.addEventListener("mousedown", (e) => {
+              if (runtime.activeKeyBindId !== spec.id) return;
+              if (e.button === 1 || e.button === 3 || e.button === 4) {
+                e.preventDefault();
+                const map = { 1: "BUTTON3", 3: "BUTTON4", 4: "BUTTON5" };
+                let combo = "";
+                if (e.ctrlKey) combo += "CTRL-";
+                if (e.altKey) combo += "ALT-";
+                if (e.shiftKey) combo += "SHIFT-";
+                combo += map[e.button];
+                runtime.activeKeyBindId = null;
+                applyBinding(spec.id, combo);
+              }
+            });
+            btn.addEventListener("wheel", (e) => {
+              if (runtime.activeKeyBindId !== spec.id) return;
+              e.preventDefault();
+              let combo = "";
+              if (e.ctrlKey) combo += "CTRL-";
+              if (e.altKey) combo += "ALT-";
+              if (e.shiftKey) combo += "SHIFT-";
+              combo += e.deltaY < 0 ? "MOUSEWHEELUP" : "MOUSEWHEELDOWN";
+              runtime.activeKeyBindId = null;
+              applyBinding(spec.id, combo);
+            }, { passive: false });
+            row.appendChild(name); row.appendChild(btn); keysGrid.appendChild(row);
+          }
+          advBody.appendChild(keysGrid);
+
+          const blizzRow = document.createElement("div"); blizzRow.className = "opt-btn-row"; blizzRow.style.marginTop = "8px";
+          const blizzBtn = document.createElement("button"); blizzBtn.type = "button"; blizzBtn.className = "wow-btn btn-secondary opt-btn-std";
+          blizzBtn.innerHTML = '<span class="btn-label"></span>'; blizzBtn.querySelector(".btn-label").textContent = l.OPT_OPEN_BLIZZ_KEYS;
+          blizzBtn.addEventListener("click", () => addChatLine(null, "[Mock] Opened WoW Keybindings panel."));
+          blizzRow.appendChild(blizzBtn); advBody.appendChild(blizzRow);
+
           content.appendChild(advBody);
         }
       }
