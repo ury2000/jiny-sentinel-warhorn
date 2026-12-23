@@ -1,4 +1,4 @@
-# BG Incoming Callouts (WoW Classic Forever)
+# Sentinel Warhorn (WoW Classic Forever)
 
 Compact, draggable Battleground callout addon for **World of Warcraft: Classic Forever** (`Interface: 16001`).
 Announces incoming enemies and clear status **always in English** using one-click action buttons or customizable keybindings.
@@ -18,28 +18,28 @@ Announces incoming enemies and clear status **always in English** using one-clic
 - **Auto-detected player base/zone**: checks named subzones first (English & Spanish aliases) and falls back to nearest map coordinate centroid via `C_Map.GetPlayerMapPosition`.
 - **Override dropdown for calling other bases**: standing at `LM` and see 3 heading to `ST`? Open the zone dropdown, select `ST`, click `[3]` (or press your keybind), and optionally auto-reset back to `AUTO`.
 - **Draggable compact action bar**: `[Grip] [Zone Dropdown v] | [1] [2] [3] [+] [CLR]`.
-- **Customizable templates** in `Options -> AddOns -> BG Incoming Callouts`:
+- **Customizable templates** in `Options -> AddOns -> Sentinel Warhorn`:
   - Standard preset: `{zone} inc +{count} enemies`, `{zone} +BIG Inc`, `{zone} clear`
   - Short preset: `{zone} inc +{count}`, `{zone} +BIG Inc`, `{zone} clear`
-- **Native & in-panel keybindings** (`Bindings.xml` + quick rebind buttons in Options -> AddOns -> BG Incoming Callouts):
+- **Native & in-panel keybindings** (`Bindings.xml` + quick rebind buttons in Options -> AddOns -> Sentinel Warhorn):
   - `+1`, `+2`, `+3`, `+BIG Inc`, `Clear`, `Cycle BG zone`, `Reset to AUTO`, `Toggle bar`.
 - **Smart channel routing**: defaults to `INSTANCE_CHAT` inside Battlegrounds, `RAID` in raids, `PARTY` in parties, and local chat preview when solo.
 
 ## Slash Commands
 
-- `/bgc` or `/bgcaller` - Toggle the action bar
-- `/bgc config` - Open `Options -> AddOns -> BG Incoming Callouts`
-- `/bgc lock` - Lock / unlock dragging
-- `/bgc preview` - Toggle preview bar outside Battlegrounds
-- `/bgc auto` - Reset pinned target zone back to AUTO player position
-- `/bgc reset` - Reset bar position to default
-- `/bgc coords` - Print current BG, `uiMapID`, coordinates, subzone, and detected base
+- `/sw` or `/warhorn` - Toggle the action bar
+- `/sw config` - Open `Options -> AddOns -> Sentinel Warhorn`
+- `/sw lock` - Lock / unlock dragging
+- `/sw preview` - Toggle preview bar outside Battlegrounds
+- `/sw auto` - Reset pinned target zone back to AUTO player position
+- `/sw reset` - Reset bar position to default
+- `/sw coords` - Print current BG, `uiMapID`, coordinates, subzone, and detected base
 
 ## Architecture
 
 ```text
-BGCaller/
-  BGCaller.toc
+SentinelWarhorn/
+  SentinelWarhorn.toc
   Bindings.xml
   Locales.lua             -- UI strings (esES/esMX & enUS parity) + binding labels
   Theme.lua               -- JINY Suite dark theme & BackdropTemplate helpers
@@ -51,7 +51,7 @@ BGCaller/
   Core.lua                -- SavedVariables, events, ticker, slash commands, global hooks
 tools/
   check_addon.py          -- Static validator (TOC, XML, encoding, locale parity, blocks)
-  deploy.ps1              -- Mirrors BGCaller/ to WoW _forever_\Interface\AddOns\BGCaller
+  deploy.ps1              -- Mirrors SentinelWarhorn/ to WoW _forever_\Interface\AddOns\SentinelWarhorn
 ```
 
 ## Validation & Deployment
@@ -68,8 +68,8 @@ powershell -ExecutionPolicy Bypass -File tools/deploy.ps1
   ```powershell
   powershell -ExecutionPolicy Bypass -File tools/package.ps1
   ```
-  Produces `dist/BGCaller-<version>.zip` with `BGCaller/` at the archive root.
+  Produces `dist/SentinelWarhorn-<version>.zip` with `SentinelWarhorn/` at the archive root.
 - **Automated (GitHub Actions)**:
-  1. Create the project on CurseForge and uncomment `## X-Curse-Project-ID:` in `BGCaller/BGCaller.toc`.
+  1. Create the project on CurseForge and uncomment `## X-Curse-Project-ID:` in `SentinelWarhorn/SentinelWarhorn.toc`.
   2. Add your CurseForge API token as GitHub repository secret `CF_API_KEY`.
   3. Push a version tag (`git tag -a v1.0.1 -m "Release v1.0.1"; git push origin v1.0.1`).

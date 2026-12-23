@@ -11,12 +11,12 @@ local refreshers = {}
 local CHANNEL_ORDER = { "AUTO", "INSTANCE_CHAT", "RAID", "PARTY", "SAY", "YELL", "LOCAL" }
 
 local BINDING_ROWS = {
-    { id = "BGCALLER_INC_1", labelKey = "BIND_INC_1" },
-    { id = "BGCALLER_INC_2", labelKey = "BIND_INC_2" },
-    { id = "BGCALLER_INC_3", labelKey = "BIND_INC_3" },
-    { id = "BGCALLER_INC_BIG", labelKey = "BIND_INC_BIG" },
-    { id = "BGCALLER_CLEAR", labelKey = "BIND_CLEAR" },
-    { id = "BGCALLER_TOGGLE", labelKey = "BIND_TOGGLE" },
+    { id = "SENTINELWARHORN_INC_1", labelKey = "BIND_INC_1" },
+    { id = "SENTINELWARHORN_INC_2", labelKey = "BIND_INC_2" },
+    { id = "SENTINELWARHORN_INC_3", labelKey = "BIND_INC_3" },
+    { id = "SENTINELWARHORN_INC_BIG", labelKey = "BIND_INC_BIG" },
+    { id = "SENTINELWARHORN_CLEAR", labelKey = "BIND_CLEAR" },
+    { id = "SENTINELWARHORN_TOGGLE", labelKey = "BIND_TOGGLE" },
 }
 
 local function GetChannelLabel(key)
@@ -278,7 +278,7 @@ function OptionsPanel.Create()
     local Theme = ns.Theme
     local fonts = Theme.Fonts()
 
-    panel = CreateFrame("Frame", "BGCallerOptionsPanel", UIParent)
+    panel = CreateFrame("Frame", "SentinelWarhornOptionsPanel", UIParent)
     panel.name = L.ADDON_NAME
     panel:SetScript("OnShow", function()
         OptionsPanel.Refresh()
@@ -299,7 +299,7 @@ function OptionsPanel.Create()
     local logo = content:CreateTexture(nil, "ARTWORK")
     logo:SetSize(32, 32)
     logo:SetPoint("TOPLEFT", content, "TOPLEFT", 16, -12)
-    logo:SetTexture("Interface\\AddOns\\BGCaller\\Assets\\BGCallerIcon")
+    logo:SetTexture("Interface\\AddOns\\SentinelWarhorn\\Assets\\SentinelWarhornIcon")
 
     local title = content:CreateFontString(nil, "OVERLAY")
     title:SetFontObject(fonts.title)

@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Validates and packages BGCaller into a CurseForge-ready zip archive.
+    Validates and packages SentinelWarhorn into a CurseForge-ready zip archive.
 
 .DESCRIPTION
-    Creates dist\BGCaller-<version>.zip with BGCaller\ at the archive root,
+    Creates dist\SentinelWarhorn-<version>.zip with SentinelWarhorn\ at the archive root,
     excluding repo-only files (docs, tools, git metadata, AGENTS.md, README.md).
     Compatible with Windows PowerShell 5.1 and PowerShell 7+.
 #>
@@ -17,8 +17,8 @@ $ErrorActionPreference = 'Stop'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
-$SourceDir = Join-Path $RepoRoot 'BGCaller'
-$TocPath = Join-Path $SourceDir 'BGCaller.toc'
+$SourceDir = Join-Path $RepoRoot 'SentinelWarhorn'
+$TocPath = Join-Path $SourceDir 'SentinelWarhorn.toc'
 $Validator = Join-Path $ScriptDir 'check_addon.py'
 $DistDir = Join-Path $RepoRoot 'dist'
 
@@ -49,7 +49,7 @@ foreach ($line in $tocLines) {
 }
 
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
-$ZipPath = Join-Path $DistDir ("BGCaller-{0}.zip" -f $version)
+$ZipPath = Join-Path $DistDir ("SentinelWarhorn-{0}.zip" -f $version)
 if (Test-Path -LiteralPath $ZipPath) {
     Remove-Item -LiteralPath $ZipPath -Force
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static validator for the BGCaller WoW Classic Forever addon."""
+"""Static validator for the SentinelWarhorn WoW Classic Forever addon."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ADDON_DIR = ROOT / "BGCaller"
-TOC_PATH = ADDON_DIR / "BGCaller.toc"
+ADDON_DIR = ROOT / "SentinelWarhorn"
+TOC_PATH = ADDON_DIR / "SentinelWarhorn.toc"
 BINDINGS_PATH = ADDON_DIR / "Bindings.xml"
 
 
@@ -23,7 +23,7 @@ def check_toc(errors: list[str]) -> list[pathlib.Path]:
 
     raw = TOC_PATH.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
-        errors.append("BGCaller.toc has UTF-8 BOM (must be UTF-8 without BOM)")
+        errors.append("SentinelWarhorn.toc has UTF-8 BOM (must be UTF-8 without BOM)")
 
     lua_files: list[pathlib.Path] = []
     for line_no, line in enumerate(raw.decode("utf-8").splitlines(), start=1):
@@ -33,21 +33,21 @@ def check_toc(errors: list[str]) -> list[pathlib.Path]:
         rel = stripped.replace("\\", "/")
         target = ADDON_DIR / rel
         if not target.exists():
-            errors.append(f"BGCaller.toc:{line_no}: missing listed file '{stripped}'")
+            errors.append(f"SentinelWarhorn.toc:{line_no}: missing listed file '{stripped}'")
         elif target.suffix.lower() == ".lua":
             lua_files.append(target)
 
     listed = {p.resolve() for p in lua_files}
     for p in sorted(ADDON_DIR.rglob("*.lua")):
         if p.resolve() not in listed:
-            errors.append(f"Orphan Lua file not listed in BGCaller.toc: {p.relative_to(ROOT)}")
+            errors.append(f"Orphan Lua file not listed in SentinelWarhorn.toc: {p.relative_to(ROOT)}")
 
     return lua_files
 
 
 def check_bindings_xml(errors: list[str]) -> None:
     if not BINDINGS_PATH.exists():
-        errors.append("Missing BGCaller/Bindings.xml")
+        errors.append("Missing SentinelWarhorn/Bindings.xml")
         return
 
     raw = BINDINGS_PATH.read_bytes()
@@ -141,7 +141,7 @@ def check_lua_file(path: pathlib.Path, errors: list[str], warnings: list[str]) -
 def check_locale_parity(errors: list[str]) -> None:
     loc_path = ADDON_DIR / "Locales.lua"
     if not loc_path.exists():
-        errors.append("Missing BGCaller/Locales.lua")
+        errors.append("Missing SentinelWarhorn/Locales.lua")
         return
 
     text = loc_path.read_text(encoding="utf-8")

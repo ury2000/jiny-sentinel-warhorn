@@ -204,11 +204,11 @@ local function MakeActionTooltip(kind, count, isHelp)
         local text = string.format(fmt, msg)
         if not isHelp then
             local bindMap = {
-                inc1 = "BGCALLER_INC_1",
-                inc2 = "BGCALLER_INC_2",
-                inc3 = "BGCALLER_INC_3",
-                big = "BGCALLER_INC_BIG",
-                clear = "BGCALLER_CLEAR",
+                inc1 = "SENTINELWARHORN_INC_1",
+                inc2 = "SENTINELWARHORN_INC_2",
+                inc3 = "SENTINELWARHORN_INC_3",
+                big = "SENTINELWARHORN_INC_BIG",
+                clear = "SENTINELWARHORN_CLEAR",
             }
             local keyId = (kind == "inc") and ("inc" .. tostring(count)) or kind
             local keyText = GetKeyText(bindMap[keyId])
@@ -229,7 +229,7 @@ function ActionBar.Create()
     local Theme = ns.Theme
     local fonts = Theme.Fonts()
 
-    bar = CreateFrame("Frame", "BGCallerActionBar", UIParent, "BackdropTemplate")
+    bar = CreateFrame("Frame", "SentinelWarhornActionBar", UIParent, "BackdropTemplate")
     bar:SetSize(280, BAR_HEIGHT)
     bar:SetFrameStrata("MEDIUM")
     bar:SetClampedToScreen(true)
@@ -333,16 +333,16 @@ function ActionBar.Create()
     actionsWrap:SetSize(180, BTN_HEIGHT)
     bar.actionsWrap = actionsWrap
 
-    local normalGroup = CreateFrame("Frame", "BGCallerNormalGroup", actionsWrap, "SecureHandlerStateTemplate")
+    local normalGroup = CreateFrame("Frame", "SentinelWarhornNormalGroup", actionsWrap, "SecureHandlerStateTemplate")
     normalGroup:SetAllPoints(actionsWrap)
     bar.normalGroup = normalGroup
 
-    local inputGroup = CreateFrame("Frame", "BGCallerInputGroup", actionsWrap, "SecureHandlerStateTemplate")
+    local inputGroup = CreateFrame("Frame", "SentinelWarhornInputGroup", actionsWrap, "SecureHandlerStateTemplate")
     inputGroup:SetAllPoints(actionsWrap)
     inputGroup:Hide()
     bar.inputGroup = inputGroup
 
-    local combatGroup = CreateFrame("Frame", "BGCallerCombatGroup", actionsWrap, "SecureHandlerStateTemplate")
+    local combatGroup = CreateFrame("Frame", "SentinelWarhornCombatGroup", actionsWrap, "SecureHandlerStateTemplate")
     combatGroup:SetAllPoints(actionsWrap)
     combatGroup:Hide()
     bar.combatGroup = combatGroup
@@ -369,14 +369,14 @@ function ActionBar.Create()
     end
 
     -- Out of combat: [1] [2] [3] [+] [SAFE] (incoming + safe)
-    bar.btn1 = CreateCalloutButton(normalGroup, "BGCallerBtn1", "inc1", fonts.btn, 30, L.BTN_INC_1, "inc", 1, false)
-    bar.btn2 = CreateCalloutButton(normalGroup, "BGCallerBtn2", "inc2", fonts.btn, 30, L.BTN_INC_2, "inc", 2, false)
-    bar.btn3 = CreateCalloutButton(normalGroup, "BGCallerBtn3", "inc3", fonts.btn, 30, L.BTN_INC_3, "inc", 3, false)
-    bar.btnBig = CreateCalloutButton(normalGroup, "BGCallerBtnBig", "incBig", fonts.btn, 34, L.BTN_INC_BIG, "big", nil, false)
-    bar.btnClear = CreateCalloutButton(normalGroup, "BGCallerBtnClear", "clear", fonts.small, 42, L.BTN_CLEAR, "clear", nil, false)
+    bar.btn1 = CreateCalloutButton(normalGroup, "SentinelWarhornBtn1", "inc1", fonts.btn, 30, L.BTN_INC_1, "inc", 1, false)
+    bar.btn2 = CreateCalloutButton(normalGroup, "SentinelWarhornBtn2", "inc2", fonts.btn, 30, L.BTN_INC_2, "inc", 2, false)
+    bar.btn3 = CreateCalloutButton(normalGroup, "SentinelWarhornBtn3", "inc3", fonts.btn, 30, L.BTN_INC_3, "inc", 3, false)
+    bar.btnBig = CreateCalloutButton(normalGroup, "SentinelWarhornBtnBig", "incBig", fonts.btn, 34, L.BTN_INC_BIG, "big", nil, false)
+    bar.btnClear = CreateCalloutButton(normalGroup, "SentinelWarhornBtnClear", "clear", fonts.small, 42, L.BTN_CLEAR, "clear", nil, false)
 
     -- Out of combat (Input mode): [count] [SEND] [SAFE]
-    local enemyInput = CreateFrame("EditBox", "BGCallerEnemyInput", inputGroup, "BackdropTemplate")
+    local enemyInput = CreateFrame("EditBox", "SentinelWarhornEnemyInput", inputGroup, "BackdropTemplate")
     enemyInput:SetSize(INPUT_W, BTN_HEIGHT)
     enemyInput:SetAutoFocus(false)
     enemyInput:SetMaxLetters(6)
@@ -394,18 +394,18 @@ function ActionBar.Create()
     enemyInput:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     bar.enemyInput = enemyInput
 
-    bar.btnSend = CreateCalloutButton(inputGroup, "BGCallerBtnSend", "primary", fonts.small, 46, L.BTN_SEND, "inc", 1, false)
+    bar.btnSend = CreateCalloutButton(inputGroup, "SentinelWarhornBtnSend", "primary", fonts.small, 46, L.BTN_SEND, "inc", 1, false)
     bar.btnSend._isCustomInput = true
     bar.btnSend.tooltipFunc = function()
         return string.format(L.TT_SEND_CUSTOM, ns.Announcer.GetPreviewMessage("inc", GetCustomCount()))
     end
-    bar.btnInputClear = CreateCalloutButton(inputGroup, "BGCallerBtnInputClear", "clear", fonts.small, 42, L.BTN_CLEAR, "clear", nil, false)
+    bar.btnInputClear = CreateCalloutButton(inputGroup, "SentinelWarhornBtnInputClear", "clear", fonts.small, 42, L.BTN_CLEAR, "clear", nil, false)
 
     -- In combat: [1] [2] [3] [+] (no SAFE button; uses Help templates)
-    bar.help1 = CreateCalloutButton(combatGroup, "BGCallerHelpBtn1", "inc1", fonts.btn, 30, L.BTN_INC_1, "help", 1, true)
-    bar.help2 = CreateCalloutButton(combatGroup, "BGCallerHelpBtn2", "inc2", fonts.btn, 30, L.BTN_INC_2, "help", 2, true)
-    bar.help3 = CreateCalloutButton(combatGroup, "BGCallerHelpBtn3", "inc3", fonts.btn, 30, L.BTN_INC_3, "help", 3, true)
-    bar.helpBig = CreateCalloutButton(combatGroup, "BGCallerHelpBtnBig", "incBig", fonts.btn, 34, L.BTN_INC_BIG, "helpBig", nil, true)
+    bar.help1 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn1", "inc1", fonts.btn, 30, L.BTN_INC_1, "help", 1, true)
+    bar.help2 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn2", "inc2", fonts.btn, 30, L.BTN_INC_2, "help", 2, true)
+    bar.help3 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn3", "inc3", fonts.btn, 30, L.BTN_INC_3, "help", 3, true)
+    bar.helpBig = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtnBig", "incBig", fonts.btn, 34, L.BTN_INC_BIG, "helpBig", nil, true)
 
     if RegisterStateDriver then
         RegisterStateDriver(bar.combatGroup, "visibility", "[combat] show; hide")

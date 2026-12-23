@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Validates and copies the BGCaller addon into a World of Warcraft AddOns folder.
+    Validates and copies the SentinelWarhorn addon into a World of Warcraft AddOns folder.
 
 .DESCRIPTION
-    Mirrors the local BGCaller folder to <WowRoot>\<Flavor>\Interface\AddOns\BGCaller
+    Mirrors the local SentinelWarhorn folder to <WowRoot>\<Flavor>\Interface\AddOns\SentinelWarhorn
     so stale files from previous addon versions are cleanly removed.
     Compatible with Windows PowerShell 5.1 and PowerShell 7+.
 
@@ -17,7 +17,7 @@
     Skip running tools\check_addon.py before copying.
 
 .PARAMETER Backup
-    Save a timestamped backup of the existing AddOns\BGCaller folder to tools\.backups\.
+    Save a timestamped backup of the existing AddOns\SentinelWarhorn folder to tools\.backups\.
 
 .PARAMETER DryRun
     Show what would be copied without modifying the target folder.
@@ -36,9 +36,9 @@ $ErrorActionPreference = 'Stop'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
-$SourceDir = Join-Path $RepoRoot 'BGCaller'
+$SourceDir = Join-Path $RepoRoot 'SentinelWarhorn'
 $AddOnsDir = Join-Path (Join-Path (Join-Path $WowRoot $Flavor) 'Interface') 'AddOns'
-$TargetDir = Join-Path $AddOnsDir 'BGCaller'
+$TargetDir = Join-Path $AddOnsDir 'SentinelWarhorn'
 $Validator = Join-Path $ScriptDir 'check_addon.py'
 
 if (-not (Test-Path -LiteralPath $SourceDir -PathType Container)) {
@@ -67,7 +67,7 @@ if (-not $SkipValidation -and (Test-Path -LiteralPath $Validator -PathType Leaf)
 if ($Backup -and (Test-Path -LiteralPath $TargetDir -PathType Container)) {
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $backupRoot = Join-Path $ScriptDir '.backups'
-    $backupDir = Join-Path $backupRoot ("BGCaller_{0}_{1}" -f $Flavor.Trim('_'), $stamp)
+    $backupDir = Join-Path $backupRoot ("SentinelWarhorn_{0}_{1}" -f $Flavor.Trim('_'), $stamp)
     Write-Host "[2/3] Backing up existing addon to: $backupDir" -ForegroundColor Cyan
     if (-not $DryRun) {
         New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
@@ -110,8 +110,8 @@ if ($rc -ge 8) {
 if ($DryRun) {
     Write-Host "Dry run complete (robocopy exit code: $rc). No files were modified." -ForegroundColor Yellow
 } else {
-    Write-Host "Done! BGCaller deployed to $TargetDir (robocopy exit code: $rc)." -ForegroundColor Green
-    Write-Host 'Remember to restart WoW when files in BGCaller.toc or Bindings.xml changed (otherwise /reload).' -ForegroundColor DarkGray
+    Write-Host "Done! SentinelWarhorn deployed to $TargetDir (robocopy exit code: $rc)." -ForegroundColor Green
+    Write-Host 'Remember to restart WoW when files in SentinelWarhorn.toc or Bindings.xml changed (otherwise /reload).' -ForegroundColor DarkGray
 }
 
 exit 0

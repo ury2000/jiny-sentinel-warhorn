@@ -128,12 +128,12 @@ end
 
 function Theme.Fonts()
     if not fontsInit then
-        fontObjects.title = MakeFont("BGCallerFontTitle", 14, "")
-        fontObjects.heading = MakeFont("BGCallerFontHeading", 12, "")
-        fontObjects.body = MakeFont("BGCallerFontBody", 11, "")
-        fontObjects.small = MakeFont("BGCallerFontSmall", 10, "")
-        fontObjects.btn = MakeFont("BGCallerFontBtn", 12, "OUTLINE")
-        fontObjects.zone = MakeFont("BGCallerFontZone", 11, "OUTLINE")
+        fontObjects.title = MakeFont("SentinelWarhornFontTitle", 14, "")
+        fontObjects.heading = MakeFont("SentinelWarhornFontHeading", 12, "")
+        fontObjects.body = MakeFont("SentinelWarhornFontBody", 11, "")
+        fontObjects.small = MakeFont("SentinelWarhornFontSmall", 10, "")
+        fontObjects.btn = MakeFont("SentinelWarhornFontBtn", 12, "OUTLINE")
+        fontObjects.zone = MakeFont("SentinelWarhornFontZone", 11, "OUTLINE")
         fontsInit = true
     end
     return fontObjects

@@ -7,7 +7,7 @@ local locale = GetLocale and GetLocale() or "enUS"
 local isES = (locale == "esES" or locale == "esMX")
 
 if isES then
-    L.ADDON_NAME = "BG Incoming Callouts"
+    L.ADDON_NAME = "Sentinel Warhorn"
     L.ADDON_SUBTITLE = "Anuncios rapidos en ingles para Battlegrounds de WoW Classic Forever."
 
     L.AUTO_LABEL = "AUTO"
@@ -25,7 +25,7 @@ if isES then
     L.BTN_SEND = "SEND"
 
     L.TT_DRAG = "Arrastra para mover la barra.\nClick derecho para abrir Opciones."
-    L.TT_DRAG_LOCKED = "Barra bloqueada.\nDesbloquea en Opciones o con /bgc lock."
+    L.TT_DRAG_LOCKED = "Barra bloqueada.\nDesbloquea en Opciones o con /sw lock."
     L.TT_ZONE_BTN = "Base detectada automaticamente por tu posicion."
     L.TT_ZONE_COMBAT = "Base fijada durante combate (InCombatLockdown)."
     L.TT_ZONE_HIDE = "Ocultar selector de zona (colapsar a la derecha)"
@@ -33,7 +33,7 @@ if isES then
     L.TT_INC_FMT = "Anunciar: %s"
     L.TT_HELP = "Pedir ayuda (combate): %s"
     L.TT_SEND_CUSTOM = "Anunciar cantidad escrita: %s"
-    L.TT_COMPARTMENT = "BG Incoming Callouts\nClick izquierdo: mostrar/ocultar barra\nClick derecho: abrir opciones"
+    L.TT_COMPARTMENT = "Sentinel Warhorn\nClick izquierdo: mostrar/ocultar barra\nClick derecho: abrir opciones"
 
     L.BIND_INC_1 = "Anunciar +1 enemigo"
     L.BIND_INC_2 = "Anunciar +2 enemigos"
@@ -44,7 +44,7 @@ if isES then
     L.BIND_RESET_AUTO = "Volver a zona AUTO"
     L.BIND_CYCLE_ZONE = "Siguiente zona del BG"
 
-    L.OPT_TITLE = "BG Incoming Callouts - Configuracion"
+    L.OPT_TITLE = "Sentinel Warhorn - Configuracion"
     L.OPT_SECTION_GENERAL = "General y Barra"
     L.OPT_SECTION_TEMPLATES = "Plantillas de Mensaje (siempre en ingles)"
     L.OPT_SECTION_KEYS = "Atajos de Teclado (Keybindings)"
@@ -93,7 +93,7 @@ if isES then
     L.MSG_AUTO_RESET = "Zona objetivo restablecida a posicion AUTO."
     L.MSG_COOLDOWN = "Espera %.1fs antes de volver a anunciar."
     L.MSG_SENT_PREVIEW = "[Vista previa] %s"
-    L.MSG_HELP = "Comandos: /bgc (toggle), /bgc config, /bgc lock, /bgc preview, /bgc auto, /bgc reset, /bgc coords"
+    L.MSG_HELP = "Comandos: /sw o /warhorn (toggle), /sw config, /sw lock, /sw preview, /sw auto, /sw reset, /sw coords"
     L.MSG_COORDS = "BG: %s | uiMapID: %s | Pos: %s | Subzona: %s | Base detectada: %s"
     L.MSG_CHAT_DEBUG = "Canal cfg: %s -> resuelto: %s | inBG:%s inGrp:%s inRaid:%s inInstGrp:%s | API:%s | Lockdown:%s"
     L.MSG_CHAT_NO_GROUP = "No se envio a %s (no estas en ese grupo/canal). Vista previa: %s"
@@ -105,7 +105,7 @@ if isES then
     L.MSG_KEY_BOUND = "Atajo asignado: %s -> %s"
     L.MSG_KEY_UNBOUND = "Atajo eliminado: %s"
 else
-    L.ADDON_NAME = "BG Incoming Callouts"
+    L.ADDON_NAME = "Sentinel Warhorn"
     L.ADDON_SUBTITLE = "One-click and keybound English callouts for WoW Classic Forever Battlegrounds."
 
     L.AUTO_LABEL = "AUTO"
@@ -123,7 +123,7 @@ else
     L.BTN_SEND = "SEND"
 
     L.TT_DRAG = "Drag to move the bar.\nRight-click to open Options."
-    L.TT_DRAG_LOCKED = "Bar is locked.\nUnlock in Options or with /bgc lock."
+    L.TT_DRAG_LOCKED = "Bar is locked.\nUnlock in Options or with /sw lock."
     L.TT_ZONE_BTN = "Auto-detected base from your current position."
     L.TT_ZONE_COMBAT = "Base locked during combat (InCombatLockdown)."
     L.TT_ZONE_HIDE = "Hide zone selector (collapse to the right)"
@@ -131,7 +131,7 @@ else
     L.TT_INC_FMT = "Announce: %s"
     L.TT_HELP = "Call for help (combat): %s"
     L.TT_SEND_CUSTOM = "Announce typed count: %s"
-    L.TT_COMPARTMENT = "BG Incoming Callouts\nLeft-click: toggle bar\nRight-click: open options"
+    L.TT_COMPARTMENT = "Sentinel Warhorn\nLeft-click: toggle bar\nRight-click: open options"
 
     L.BIND_INC_1 = "Announce +1 enemy"
     L.BIND_INC_2 = "Announce +2 enemies"
@@ -142,7 +142,7 @@ else
     L.BIND_RESET_AUTO = "Reset target zone to AUTO"
     L.BIND_CYCLE_ZONE = "Cycle BG target zone"
 
-    L.OPT_TITLE = "BG Incoming Callouts - Settings"
+    L.OPT_TITLE = "Sentinel Warhorn - Settings"
     L.OPT_SECTION_GENERAL = "General & Action Bar"
     L.OPT_SECTION_TEMPLATES = "Message Templates (always English)"
     L.OPT_SECTION_KEYS = "Keybindings"
@@ -191,7 +191,7 @@ else
     L.MSG_AUTO_RESET = "Target zone reset to AUTO player position."
     L.MSG_COOLDOWN = "Wait %.1fs before sending another callout."
     L.MSG_SENT_PREVIEW = "[Preview] %s"
-    L.MSG_HELP = "Commands: /bgc (toggle), /bgc config, /bgc lock, /bgc preview, /bgc auto, /bgc reset, /bgc coords"
+    L.MSG_HELP = "Commands: /sw or /warhorn (toggle), /sw config, /sw lock, /sw preview, /sw auto, /sw reset, /sw coords"
     L.MSG_COORDS = "BG: %s | uiMapID: %s | Pos: %s | Subzone: %s | Detected base: %s"
     L.MSG_CHAT_DEBUG = "Channel cfg: %s -> resolved: %s | inBG:%s inGrp:%s inRaid:%s inInstGrp:%s | API:%s | Lockdown:%s"
     L.MSG_CHAT_NO_GROUP = "Not sent to %s (not in that group/channel). Preview: %s"
@@ -205,12 +205,12 @@ else
 end
 
 -- Expose global binding header and names for Bindings.xml
-BINDING_HEADER_BGCALLER = L.ADDON_NAME
-BINDING_NAME_BGCALLER_INC_1 = L.BIND_INC_1
-BINDING_NAME_BGCALLER_INC_2 = L.BIND_INC_2
-BINDING_NAME_BGCALLER_INC_3 = L.BIND_INC_3
-BINDING_NAME_BGCALLER_INC_BIG = L.BIND_INC_BIG
-BINDING_NAME_BGCALLER_CLEAR = L.BIND_CLEAR
-BINDING_NAME_BGCALLER_TOGGLE = L.BIND_TOGGLE
-BINDING_NAME_BGCALLER_RESET_AUTO = L.BIND_RESET_AUTO
-BINDING_NAME_BGCALLER_CYCLE_ZONE = L.BIND_CYCLE_ZONE
+BINDING_HEADER_SENTINELWARHORN = L.ADDON_NAME
+BINDING_NAME_SENTINELWARHORN_INC_1 = L.BIND_INC_1
+BINDING_NAME_SENTINELWARHORN_INC_2 = L.BIND_INC_2
+BINDING_NAME_SENTINELWARHORN_INC_3 = L.BIND_INC_3
+BINDING_NAME_SENTINELWARHORN_INC_BIG = L.BIND_INC_BIG
+BINDING_NAME_SENTINELWARHORN_CLEAR = L.BIND_CLEAR
+BINDING_NAME_SENTINELWARHORN_TOGGLE = L.BIND_TOGGLE
+BINDING_NAME_SENTINELWARHORN_RESET_AUTO = L.BIND_RESET_AUTO
+BINDING_NAME_SENTINELWARHORN_CYCLE_ZONE = L.BIND_CYCLE_ZONE

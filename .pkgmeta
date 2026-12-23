@@ -1,9 +1,9 @@
-package-as: bg-incoming-callouts
+package-as: sentinel-warhorn
 
 enable-nolib-creation: no
 
 move-folders:
-  bg-incoming-callouts/BGCaller: BGCaller
+  sentinel-warhorn/SentinelWarhorn: SentinelWarhorn
 
 ignore:
   - .github

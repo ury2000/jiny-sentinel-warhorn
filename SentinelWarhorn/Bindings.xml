@@ -1,0 +1,26 @@
+<Bindings>
+    <Binding name="SENTINELWARHORN_INC_1" header="SENTINELWARHORN" category="ADDONS">
+        if SentinelWarhorn_Announce then SentinelWarhorn_Announce("inc", 1) end
+    </Binding>
+    <Binding name="SENTINELWARHORN_INC_2" header="SENTINELWARHORN" category="ADDONS">
+        if SentinelWarhorn_Announce then SentinelWarhorn_Announce("inc", 2) end
+    </Binding>
+    <Binding name="SENTINELWARHORN_INC_3" header="SENTINELWARHORN" category="ADDONS">
+        if SentinelWarhorn_Announce then SentinelWarhorn_Announce("inc", 3) end
+    </Binding>
+    <Binding name="SENTINELWARHORN_INC_BIG" header="SENTINELWARHORN" category="ADDONS">
+        if SentinelWarhorn_Announce then SentinelWarhorn_Announce("big") end
+    </Binding>
+    <Binding name="SENTINELWARHORN_CLEAR" header="SENTINELWARHORN" category="ADDONS">
+        if SentinelWarhorn_Announce then SentinelWarhorn_Announce("clear") end
+    </Binding>
+    <Binding name="SENTINELWARHORN_TOGGLE" header="SENTINELWARHORN" category="ADDONS">
+        if SentinelWarhorn_ToggleBar then SentinelWarhorn_ToggleBar() end
+    </Binding>
+    <Binding name="SENTINELWARHORN_RESET_AUTO" header="SENTINELWARHORN" category="ADDONS">
+        if SentinelWarhorn_ResetAuto then SentinelWarhorn_ResetAuto() end
+    </Binding>
+    <Binding name="SENTINELWARHORN_CYCLE_ZONE" header="SENTINELWARHORN" category="ADDONS">
+        if SentinelWarhorn_CycleZone then SentinelWarhorn_CycleZone() end
+    </Binding>
+</Bindings>

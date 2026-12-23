@@ -28,7 +28,7 @@ ns.state = {
 }
 
 function ns.Print(msg)
-    local prefix = "|cffa3c988[BG Caller]|r "
+    local prefix = "|cffa3c988[Sentinel Warhorn]|r "
     if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
         DEFAULT_CHAT_FRAME:AddMessage(prefix .. tostring(msg))
     end
@@ -41,40 +41,40 @@ function ns.OpenOptions()
 end
 
 local function InitDB()
-    if type(BGCallerDB) ~= "table" then
-        BGCallerDB = {}
+    if type(SentinelWarhornDB) ~= "table" then
+        SentinelWarhornDB = {}
     end
     for k, v in pairs(DEFAULTS) do
-        if BGCallerDB[k] == nil then
-            BGCallerDB[k] = v
+        if SentinelWarhornDB[k] == nil then
+            SentinelWarhornDB[k] = v
         end
     end
-    ns.db = BGCallerDB
+    ns.db = SentinelWarhornDB
 end
 
 -- Global handlers referenced by Bindings.xml and Addon Compartment
-function BGCaller_Announce(kind, count)
+function SentinelWarhorn_Announce(kind, count)
     ns.Announcer.Send(kind, count)
 end
 
-function BGCaller_ToggleBar()
+function SentinelWarhorn_ToggleBar()
     ns.ActionBar.Toggle()
 end
 
-function BGCaller_ResetAuto()
+function SentinelWarhorn_ResetAuto()
     ns.Locator.ClearManualOverride()
     ns.ActionBar.Refresh()
     ns.Print(ns.L.MSG_AUTO_RESET)
 end
 
-function BGCaller_CycleZone()
+function SentinelWarhorn_CycleZone()
     local nextZone = ns.Locator.CycleZone()
     if nextZone then
         ns.Print((nextZone.short or nextZone.name) .. " - " .. (nextZone.name or nextZone.short))
     end
 end
 
-function BGCaller_OnAddonCompartmentClick(_, button)
+function SentinelWarhorn_OnAddonCompartmentClick(_, button)
     if button == "RightButton" then
         ns.OpenOptions()
     else
@@ -82,7 +82,7 @@ function BGCaller_OnAddonCompartmentClick(_, button)
     end
 end
 
-function BGCaller_OnAddonCompartmentEnter(_, menuButtonFrame)
+function SentinelWarhorn_OnAddonCompartmentEnter(_, menuButtonFrame)
     if GameTooltip and menuButtonFrame then
         GameTooltip:SetOwner(menuButtonFrame, "ANCHOR_LEFT")
         GameTooltip:SetText(ns.L.TT_COMPARTMENT, 1, 1, 1, 1, true)
@@ -90,7 +90,7 @@ function BGCaller_OnAddonCompartmentEnter(_, menuButtonFrame)
     end
 end
 
-function BGCaller_OnAddonCompartmentLeave()
+function SentinelWarhorn_OnAddonCompartmentLeave()
     if GameTooltip then
         GameTooltip:Hide()
     end
@@ -130,7 +130,7 @@ local function HandleSlash(raw)
             ns.OptionsPanel.Refresh()
         end
     elseif lower == "auto" then
-        BGCaller_ResetAuto()
+        SentinelWarhorn_ResetAuto()
     elseif lower == "reset" then
         ns.db.pos = nil
         ns.ActionBar.ApplyPosition()
@@ -173,9 +173,9 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         ns.OptionsPanel.Create()
         ns.ActionBar.Create()
 
-        SLASH_BGCALLER1 = "/bgc"
-        SLASH_BGCALLER2 = "/bgcaller"
-        SlashCmdList.BGCALLER = HandleSlash
+        SLASH_SENTINELWARHORN1 = "/sw"
+        SLASH_SENTINELWARHORN2 = "/warhorn"
+        SlashCmdList.SENTINELWARHORN = HandleSlash
     elseif event == "PLAYER_REGEN_DISABLED" then
         if ns.ActionBar and ns.ActionBar.SetCombatState then
             ns.ActionBar.SetCombatState(true)

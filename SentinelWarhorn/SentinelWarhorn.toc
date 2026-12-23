@@ -1,15 +1,15 @@
 ## Interface: 16001, 11506, 11507, 11508, 11509
-## Title: |cffa3c988BG Incoming Callouts|r
+## Title: |cffa3c988Sentinel Warhorn|r
 ## Notes: One-click and keybound Battleground incoming callouts in English for WoW Classic Forever (AB, WSG, Darkspear Islands, AV).
 ## Notes-esES: Anuncios rapidos en ingles de enemigos entrantes en Battlegrounds de WoW Classic Forever (AB, WSG, Islas Lanza Negra, AV).
 ## Notes-esMX: Anuncios rapidos en ingles de enemigos entrantes en Battlegrounds de WoW Classic Forever (AB, WSG, Islas Lanza Negra, AV).
 ## Author: JINY Suite
 ## Version: 1.0.0
-## SavedVariables: BGCallerDB
-## IconTexture: Interface\AddOns\BGCaller\Assets\BGCallerIcon
-## AddonCompartmentFunc: BGCaller_OnAddonCompartmentClick
-## AddonCompartmentFuncOnEnter: BGCaller_OnAddonCompartmentEnter
-## AddonCompartmentFuncOnLeave: BGCaller_OnAddonCompartmentLeave
+## SavedVariables: SentinelWarhornDB
+## IconTexture: Interface\AddOns\SentinelWarhorn\Assets\SentinelWarhornIcon
+## AddonCompartmentFunc: SentinelWarhorn_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: SentinelWarhorn_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: SentinelWarhorn_OnAddonCompartmentLeave
 ## Category: PvP
 ## Category-esES: JcJ
 ## Category-esMX: JcJ
