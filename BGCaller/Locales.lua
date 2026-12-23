@@ -7,7 +7,7 @@ local locale = GetLocale and GetLocale() or "enUS"
 local isES = (locale == "esES" or locale == "esMX")
 
 if isES then
-    L.ADDON_NAME = "BG Caller"
+    L.ADDON_NAME = "BG Incoming Callouts"
     L.ADDON_SUBTITLE = "Anuncios rapidos en ingles para Battlegrounds de WoW Classic Forever."
 
     L.AUTO_LABEL = "AUTO"
@@ -33,7 +33,7 @@ if isES then
     L.TT_INC_FMT = "Anunciar: %s"
     L.TT_HELP = "Anunciar ayuda en la ultima zona (combate): %s"
     L.TT_SEND_CUSTOM = "Anunciar cantidad escrita: %s"
-    L.TT_COMPARTMENT = "BG Caller\nClick izquierdo: mostrar/ocultar barra\nClick derecho: abrir opciones"
+    L.TT_COMPARTMENT = "BG Incoming Callouts\nClick izquierdo: mostrar/ocultar barra\nClick derecho: abrir opciones"
 
     L.BIND_INC_1 = "Anunciar +1 enemigo"
     L.BIND_INC_2 = "Anunciar +2 enemigos"
@@ -44,7 +44,7 @@ if isES then
     L.BIND_RESET_AUTO = "Volver a zona AUTO"
     L.BIND_CYCLE_ZONE = "Siguiente zona del BG"
 
-    L.OPT_TITLE = "BG Caller - Configuracion"
+    L.OPT_TITLE = "BG Incoming Callouts - Configuracion"
     L.OPT_SECTION_GENERAL = "General y Barra"
     L.OPT_SECTION_TEMPLATES = "Plantillas de Mensaje (siempre en ingles)"
     L.OPT_SECTION_KEYS = "Atajos de Teclado (Keybindings)"
@@ -105,7 +105,7 @@ if isES then
     L.MSG_KEY_BOUND = "Atajo asignado: %s -> %s"
     L.MSG_KEY_UNBOUND = "Atajo eliminado: %s"
 else
-    L.ADDON_NAME = "BG Caller"
+    L.ADDON_NAME = "BG Incoming Callouts"
     L.ADDON_SUBTITLE = "One-click and keybound English callouts for WoW Classic Forever Battlegrounds."
 
     L.AUTO_LABEL = "AUTO"
@@ -131,7 +131,7 @@ else
     L.TT_INC_FMT = "Announce: %s"
     L.TT_HELP = "Call for help at last zone (combat): %s"
     L.TT_SEND_CUSTOM = "Announce typed count: %s"
-    L.TT_COMPARTMENT = "BG Caller\nLeft-click: toggle bar\nRight-click: open options"
+    L.TT_COMPARTMENT = "BG Incoming Callouts\nLeft-click: toggle bar\nRight-click: open options"
 
     L.BIND_INC_1 = "Announce +1 enemy"
     L.BIND_INC_2 = "Announce +2 enemies"
@@ -142,7 +142,7 @@ else
     L.BIND_RESET_AUTO = "Reset target zone to AUTO"
     L.BIND_CYCLE_ZONE = "Cycle BG target zone"
 
-    L.OPT_TITLE = "BG Caller - Settings"
+    L.OPT_TITLE = "BG Incoming Callouts - Settings"
     L.OPT_SECTION_GENERAL = "General & Action Bar"
     L.OPT_SECTION_TEMPLATES = "Message Templates (always English)"
     L.OPT_SECTION_KEYS = "Keybindings"

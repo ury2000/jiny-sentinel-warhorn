@@ -8,6 +8,9 @@ Thumbs.db
 # Deploy backups
 tools/.backups/
 
+# Release packages
+dist/
+
 # Python cache
 __pycache__/
 *.py[cod]

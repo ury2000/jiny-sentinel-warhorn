@@ -1,0 +1,15 @@
+package-as: BGCaller
+
+enable-nolib-creation: no
+
+move-folders:
+  jiny-bg-caller/BGCaller: BGCaller
+
+ignore:
+  - .github
+  - docs
+  - tools
+  - dist
+  - AGENTS.md
+  - README.md
+  - .gitignore

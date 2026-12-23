@@ -1,4 +1,4 @@
-# BG Caller (WoW Classic Forever)
+# BG Incoming Callouts (WoW Classic Forever)
 
 Compact, draggable Battleground callout addon for **World of Warcraft: Classic Forever** (`Interface: 16001`).
 Announces incoming enemies and clear status **always in English** using one-click action buttons or customizable keybindings.
@@ -18,17 +18,17 @@ Announces incoming enemies and clear status **always in English** using one-clic
 - **Auto-detected player base/zone**: checks named subzones first (English & Spanish aliases) and falls back to nearest map coordinate centroid via `C_Map.GetPlayerMapPosition`.
 - **Override dropdown for calling other bases**: standing at `LM` and see 3 heading to `ST`? Open the zone dropdown, select `ST`, click `[3]` (or press your keybind), and optionally auto-reset back to `AUTO`.
 - **Draggable compact action bar**: `[Grip] [Zone Dropdown v] | [1] [2] [3] [+] [CLR]`.
-- **Customizable templates** in `Options -> AddOns -> BG Caller`:
+- **Customizable templates** in `Options -> AddOns -> BG Incoming Callouts`:
   - Standard preset: `{zone} inc +{count} enemies`, `{zone} +BIG Inc`, `{zone} clear`
   - Short preset: `{zone} inc +{count}`, `{zone} +BIG Inc`, `{zone} clear`
-- **Native & in-panel keybindings** (`Bindings.xml` + quick rebind buttons in Options -> AddOns -> BG Caller):
+- **Native & in-panel keybindings** (`Bindings.xml` + quick rebind buttons in Options -> AddOns -> BG Incoming Callouts):
   - `+1`, `+2`, `+3`, `+BIG Inc`, `Clear`, `Cycle BG zone`, `Reset to AUTO`, `Toggle bar`.
 - **Smart channel routing**: defaults to `INSTANCE_CHAT` inside Battlegrounds, `RAID` in raids, `PARTY` in parties, and local chat preview when solo.
 
 ## Slash Commands
 
 - `/bgc` or `/bgcaller` - Toggle the action bar
-- `/bgc config` - Open `Options -> AddOns -> BG Caller`
+- `/bgc config` - Open `Options -> AddOns -> BG Incoming Callouts`
 - `/bgc lock` - Lock / unlock dragging
 - `/bgc preview` - Toggle preview bar outside Battlegrounds
 - `/bgc auto` - Reset pinned target zone back to AUTO player position
@@ -61,3 +61,15 @@ python tools/check_addon.py
 powershell -ExecutionPolicy Bypass -File tools/deploy.ps1 -DryRun
 powershell -ExecutionPolicy Bypass -File tools/deploy.ps1
 ```
+
+## CurseForge Release
+
+- **Manual zip**:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File tools/package.ps1
+  ```
+  Produces `dist/BGCaller-<version>.zip` with `BGCaller/` at the archive root.
+- **Automated (GitHub Actions)**:
+  1. Create the project on CurseForge and uncomment `## X-Curse-Project-ID:` in `BGCaller/BGCaller.toc`.
+  2. Add your CurseForge API token as GitHub repository secret `CF_API_KEY`.
+  3. Push a version tag (`git tag -a v1.0.1 -m "Release v1.0.1"; git push origin v1.0.1`).

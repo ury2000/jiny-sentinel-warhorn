@@ -1,5 +1,5 @@
 ## Interface: 16001, 11506, 11507, 11508, 11509
-## Title: |cffa3c988BG Caller|r
+## Title: |cffa3c988BG Incoming Callouts|r
 ## Notes: One-click and keybound Battleground incoming callouts in English for WoW Classic Forever (AB, WSG, Darkspear Islands, AV).
 ## Notes-esES: Anuncios rapidos en ingles de enemigos entrantes en Battlegrounds de WoW Classic Forever (AB, WSG, Islas Lanza Negra, AV).
 ## Notes-esMX: Anuncios rapidos en ingles de enemigos entrantes en Battlegrounds de WoW Classic Forever (AB, WSG, Islas Lanza Negra, AV).
@@ -12,6 +12,8 @@
 ## Category: PvP
 ## Category-esES: JcJ
 ## Category-esMX: JcJ
+# Uncomment and set your CurseForge numeric Project ID before automated releases:
+# ## X-Curse-Project-ID: YOUR_PROJECT_ID
 
 Locales.lua
 Theme.lua
