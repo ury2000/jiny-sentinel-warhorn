@@ -98,7 +98,7 @@ local function StopCooldownOverlay()
     end
 end
 
-local function StartCooldownOverlay(duration)
+local function StartCooldownOverlay(duration, isSpamWarning)
     if not bar or not bar.cdOverlay then
         return
     end
@@ -112,7 +112,9 @@ local function StartCooldownOverlay(duration)
     cdEndAt = now + cd
     cdBumpedUntil = 0
     bar.cdOverlay:Show()
-    bar.cdFill:SetColorTexture(0.64, 0.79, 0.53, 0.72)
+    local fillColor = isSpamWarning and ns.Theme.C.dangerText or ns.Theme.C.sageText
+    local ar, ag, ab = ns.Theme.UnpackRGBA(fillColor, 0.96, 0.62, 0.04, 1)
+    bar.cdFill:SetColorTexture(ar, ag, ab, isSpamWarning and 0.92 or 0.78)
     bar.cdFill:SetWidth(bar.cdOverlay:GetWidth() or 120)
     if bar.actionsWrap then
         bar.actionsWrap:SetAlpha(0.58)
@@ -130,7 +132,9 @@ local function StartCooldownOverlay(duration)
         bar.cdFill:SetWidth(math.max(1, maxW * pct))
         if cdBumpedUntil > 0 and t >= cdBumpedUntil then
             cdBumpedUntil = 0
-            bar.cdFill:SetColorTexture(0.64, 0.79, 0.53, 0.72)
+            local c2 = isSpamWarning and ns.Theme.C.dangerText or ns.Theme.C.sageText
+            local r2, g2, b2 = ns.Theme.UnpackRGBA(c2, 0.96, 0.62, 0.04, 1)
+            bar.cdFill:SetColorTexture(r2, g2, b2, isSpamWarning and 0.92 or 0.78)
         end
     end)
 end
@@ -146,11 +150,11 @@ local function TriggerCooldownBump()
     end
 end
 
-function ActionBar.TriggerCooldown(duration, isBump)
+function ActionBar.TriggerCooldown(duration, isBump, isSpamWarning)
     if isBump then
         TriggerCooldownBump()
     else
-        StartCooldownOverlay(duration)
+        StartCooldownOverlay(duration, isSpamWarning)
     end
 end
 
@@ -229,7 +233,10 @@ local function UpdateLayout()
     bar.btnClear:SetShown(showClear)
     bar.normalGroup:SetSize(normalW, BTN_HEIGHT)
 
-    local inputW = LayoutRow(bar.inputGroup, { bar.enemyInput, bar.btnSend, bar.btnInputClear })
+    local inputW = LayoutRow(bar.inputGroup, showClear
+        and { bar.enemyInput, bar.btnSend, bar.btnInputClear }
+        or { bar.enemyInput, bar.btnSend })
+    bar.btnInputClear:SetShown(showClear)
     bar.inputGroup:SetSize(inputW, BTN_HEIGHT)
 
     local combatW = LayoutRow(bar.combatGroup, { bar.help1, bar.help2, bar.help3, bar.helpBig })
@@ -431,7 +438,14 @@ function ActionBar.Create()
                 return
             end
             local cd = ns.db and tonumber(ns.db.cooldown) or 1.0
-            StartCooldownOverlay(cd)
+            if cd > 0 then
+                StartCooldownOverlay(cd, false)
+            elseif ns.Announcer and ns.Announcer.RegisterBurstSend then
+                local warned, lockSec = ns.Announcer.RegisterBurstSend()
+                if warned then
+                    StartCooldownOverlay(lockSec, true)
+                end
+            end
             if not self._hasMacro then
                 local c = self._isCustomInput and GetCustomCount() or self._callCount
                 ns.Print(string.format(ns.L.MSG_SENT_PREVIEW, ns.Announcer.GetPreviewMessage(self._callKind, c)))
@@ -645,6 +659,9 @@ function ActionBar.Refresh()
     end
     bar.zoneBadge:SetWidth(desiredW)
 
+    if bar.btnSend and bar.btnSend.SetStyle then
+        bar.btnSend:SetStyle("primary")
+    end
     local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
     ApplyZoneBadgeStyle(inCombat, isManual)
     UpdateGripVisual()

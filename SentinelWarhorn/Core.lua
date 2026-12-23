@@ -12,6 +12,7 @@ local DEFAULTS = {
     scale = 1.0,
     alpha = 0.95,
     cooldown = 1.0,
+    theme = "AUTO",
     templateInc = "{zone} inc +{count} enemies",
     templateBig = "{zone} +BIG Inc",
     templateClear = "{zone} safe",
@@ -22,13 +23,16 @@ local DEFAULTS = {
 
 ns.state = {
     lastSentAt = nil,
+    burstTimes = {},
+    burstLockedUntil = 0,
     pendingSecureUpdate = false,
     forceHidden = false,
     lastBGId = nil,
 }
 
 function ns.Print(msg)
-    local prefix = "|cffa3c988[Sentinel Warhorn]|r "
+    local hex = (ns.Theme and ns.Theme.ActiveAccentHex) or "2CB8C9"
+    local prefix = "|cff" .. hex .. "[Sentinel Warhorn]|r "
     if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
         DEFAULT_CHAT_FRAME:AddMessage(prefix .. tostring(msg))
     end
@@ -170,6 +174,9 @@ eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 eventFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON then
         InitDB()
+        if ns.Theme and ns.Theme.ApplyAccent then
+            ns.Theme.ApplyAccent(ns.db.theme)
+        end
         ns.OptionsPanel.Create()
         ns.ActionBar.Create()
 

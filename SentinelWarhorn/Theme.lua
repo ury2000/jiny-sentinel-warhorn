@@ -12,6 +12,95 @@ local function Hex(h, a)
     return { r, g, b, a or 1 }
 end
 
+-- WoW Classic Forever (Bnet teal) default + the 9 Classic class colors
+Theme.ACCENT_ORDER = {
+    "AUTO", "hunter", "mage", "paladin", "rogue",
+    "warrior", "druid", "priest", "shaman", "warlock",
+}
+
+Theme.FOREVER_HEX = "2CB8C9"
+
+Theme.ACCENTS = {
+    forever = { hex = "2CB8C9", labelKey = "THEME_AUTO" },
+    hunter  = { hex = "AAD372", labelKey = "THEME_HUNTER" },
+    mage    = { hex = "3FC7EB", labelKey = "THEME_MAGE" },
+    paladin = { hex = "F48CBA", labelKey = "THEME_PALADIN" },
+    rogue   = { hex = "FFF468", labelKey = "THEME_ROGUE" },
+    warrior = { hex = "C69B6D", labelKey = "THEME_WARRIOR" },
+    druid   = { hex = "FF7C0A", labelKey = "THEME_DRUID" },
+    priest  = { hex = "FFFFFF", labelKey = "THEME_PRIEST" },
+    shaman  = { hex = "0070DD", labelKey = "THEME_SHAMAN" },
+    warlock = { hex = "8788EE", labelKey = "THEME_WARLOCK" },
+}
+
+local function MixColor(a, b, t)
+    return {
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+        a[3] + (b[3] - a[3]) * t,
+        1.0,
+    }
+end
+
+local BASE_DARK = Hex("0b0f17", 1.0)
+local BASE_WHITE = { 1, 1, 1, 1 }
+
+Theme.ActiveAccentId = "forever"
+Theme.ActiveAccentHex = Theme.FOREVER_HEX
+
+function Theme.ResolveAccentHex(themeId)
+    local id = themeId or (ns.db and ns.db.theme) or "AUTO"
+    if id == "AUTO" or id == "forever" then
+        return Theme.FOREVER_HEX, "forever"
+    end
+    local entry = Theme.ACCENTS[id]
+    if entry then
+        return entry.hex, id
+    end
+    return Theme.FOREVER_HEX, "forever"
+end
+
+function Theme.ApplyAccent(themeId)
+    local hex, resolvedId = Theme.ResolveAccentHex(themeId)
+    local base = Hex(hex, 1.0)
+    Theme.ActiveAccentId = resolvedId
+    Theme.ActiveAccentHex = hex
+
+    local text = base
+    local hoverText = MixColor(base, BASE_WHITE, 0.28)
+    local bg = MixColor(base, BASE_DARK, 0.84)
+    local hoverBg = MixColor(base, BASE_DARK, 0.76)
+    local border = MixColor(base, BASE_DARK, 0.42)
+    local hoverBorder = MixColor(base, BASE_DARK, 0.18)
+
+    Theme.C.sageText = text
+    Theme.C.sageBg = bg
+    Theme.C.sageBorder = border
+    Theme.C.accentText = text
+    Theme.C.accentBg = bg
+    Theme.C.accentBorder = border
+
+    Theme.ButtonStyles.primary.bg = bg
+    Theme.ButtonStyles.primary.border = border
+    Theme.ButtonStyles.primary.text = text
+    Theme.ButtonStyles.primary.hoverBg = hoverBg
+    Theme.ButtonStyles.primary.hoverBorder = hoverBorder
+    Theme.ButtonStyles.primary.hoverText = hoverText
+
+    Theme.ButtonStyles.dropdownItemActive.bg = bg
+    Theme.ButtonStyles.dropdownItemActive.border = border
+    Theme.ButtonStyles.dropdownItemActive.text = text
+    Theme.ButtonStyles.dropdownItemActive.hoverBg = hoverBg
+    Theme.ButtonStyles.dropdownItemActive.hoverBorder = hoverBorder
+    Theme.ButtonStyles.dropdownItemActive.hoverText = hoverText
+
+    return hex, resolvedId
+end
+
+function Theme.Colorize(text)
+    return "|cff" .. (Theme.ActiveAccentHex or "F59E0B") .. tostring(text or "") .. "|r"
+end
+
 -- JINY Suite dark palette with tactical PvP semantic accents
 Theme.C = {
     bgWindow      = Hex("0b0f17", 0.94),
@@ -137,6 +226,10 @@ function Theme.Fonts()
         fontsInit = true
     end
     return fontObjects
+end
+
+function Theme.HexToRGBA(hex, a)
+    return Hex(hex, a)
 end
 
 function Theme.UnpackRGBA(color, dr, dg, db, da)

@@ -218,20 +218,37 @@ local function CreateSectionHeader(parent, text, y)
     fs:SetText(text)
     fs:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
 
+    refreshers[#refreshers + 1] = function()
+        fs:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
+    end
+
     Theme.Line(parent, Theme.C.borderWindow, "TOPLEFT", parent, "TOPLEFT", 16, y - 16, "TOPRIGHT", parent, "TOPRIGHT", -24, y - 16, 1)
     return y - 28
 end
 
-local function CreateCheckbox(parent, label, getFunc, setFunc, x, y)
+local function CreateCheckbox(parent, label, desc, getFunc, setFunc, x, y)
+    local Theme = ns.Theme
     local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     cb:SetSize(24, 24)
     cb:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
 
     local fs = cb:CreateFontString(nil, "OVERLAY")
-    fs:SetFontObject(ns.Theme.Fonts().body)
-    fs:SetPoint("LEFT", cb, "RIGHT", 6, 0)
+    fs:SetFontObject(Theme.Fonts().body)
+    fs:SetPoint("TOPLEFT", cb, "TOPRIGHT", 6, -3)
     fs:SetText(label)
-    fs:SetTextColor(ns.Theme.UnpackRGBA(ns.Theme.C.textPrimary))
+    fs:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
+
+    local stepH = 28
+    if desc and desc ~= "" then
+        local d = cb:CreateFontString(nil, "OVERLAY")
+        d:SetFontObject(Theme.Fonts().small)
+        d:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -2)
+        d:SetWidth(460)
+        d:SetJustifyH("LEFT")
+        d:SetText(desc)
+        d:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+        stepH = 40
+    end
 
     cb:SetScript("OnClick", function(self)
         setFunc(self:GetChecked() and true or false)
@@ -243,7 +260,7 @@ local function CreateCheckbox(parent, label, getFunc, setFunc, x, y)
         cb:SetChecked(getFunc() and true or false)
     end
 
-    return y - 26
+    return y - stepH
 end
 
 local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, getLabel, y)
@@ -360,15 +377,19 @@ local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, 
     return y - 32
 end
 
-local function CreateSlider(parent, label, minVal, maxVal, step, fmt, getFunc, setFunc, x, y, width)
+local function CreateSlider(parent, label, minVal, maxVal, step, fmt, getFunc, setFunc, x, y, width, hintText, isHintActive)
     local Theme = ns.Theme
-    local title = parent:CreateFontString(nil, "OVERLAY")
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(width or 210, hintText and 62 or 48)
+    holder:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+
+    local title = holder:CreateFontString(nil, "OVERLAY")
     title:SetFontObject(Theme.Fonts().body)
-    title:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    title:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
     title:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
 
-    local slider = CreateFrame("Slider", nil, parent, "OptionsSliderTemplate")
-    slider:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y - 18)
+    local slider = CreateFrame("Slider", nil, holder, "OptionsSliderTemplate")
+    slider:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -18)
     slider:SetWidth(width or 210)
     slider:SetMinMaxValues(minVal, maxVal)
     slider:SetValueStep(step)
@@ -379,13 +400,32 @@ local function CreateSlider(parent, label, minVal, maxVal, step, fmt, getFunc, s
     if slider.High then slider.High:SetText(tostring(maxVal)) end
     if slider.Text then slider.Text:SetText("") end
 
+    local hint = nil
+    if hintText and hintText ~= "" then
+        hint = holder:CreateFontString(nil, "OVERLAY")
+        hint:SetFontObject(Theme.Fonts().small)
+        hint:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", 0, -10)
+        hint:SetWidth(width or 210)
+        hint:SetJustifyH("LEFT")
+        hint:SetText(hintText)
+        hint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    end
+
+    local function UpdateHintColor(val)
+        if hint then
+            local active = isHintActive and isHintActive(val)
+            hint:SetTextColor(Theme.UnpackRGBA(active and Theme.C.goldText or Theme.C.textMuted))
+        end
+    end
+
     local updating = false
     slider:SetScript("OnValueChanged", function(_, value)
         if updating then
             return
         end
         local rounded = math.floor(value / step + 0.5) * step
-        title:SetText(label .. ": |cffa3c988" .. string.format(fmt, rounded) .. "|r")
+        title:SetText(label .. ": " .. Theme.Colorize(string.format(fmt, rounded)))
+        UpdateHintColor(rounded)
         setFunc(rounded)
         ns.ActionBar.Refresh()
     end)
@@ -394,11 +434,20 @@ local function CreateSlider(parent, label, minVal, maxVal, step, fmt, getFunc, s
         updating = true
         local v = tonumber(getFunc()) or minVal
         slider:SetValue(v)
-        title:SetText(label .. ": |cffa3c988" .. string.format(fmt, v) .. "|r")
+        title:SetText(label .. ": " .. Theme.Colorize(string.format(fmt, v)))
+        UpdateHintColor(v)
         updating = false
     end
 
-    return y - 50
+    function holder:SetSliderWidth(w)
+        self:SetWidth(w)
+        slider:SetWidth(w)
+        if hint then
+            hint:SetWidth(w)
+        end
+    end
+
+    return holder
 end
 
 local function CreateEditBox(parent, label, getFunc, setFunc, x, y, width)
@@ -506,12 +555,17 @@ function OptionsPanel.Create()
     scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -24, 4)
 
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(560, 860)
+    content:SetSize(560, 1000)
     scroll:SetScrollChild(content)
 
+    local layoutDynamic = nil
     scroll:SetScript("OnSizeChanged", function(_, width)
         if width and width > 0 then
-            content:SetWidth(math.max(520, width - 4))
+            local cw = math.max(520, width - 4)
+            content:SetWidth(cw)
+            if layoutDynamic then
+                layoutDynamic(cw)
+            end
         end
     end)
 
@@ -524,7 +578,11 @@ function OptionsPanel.Create()
     local title = content:CreateFontString(nil, "OVERLAY")
     title:SetFontObject(fonts.title)
     title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, 0)
-    title:SetText("|cffa3c988" .. L.OPT_TITLE .. "|r")
+    title:SetText(Theme.Colorize(L.OPT_TITLE))
+
+    refreshers[#refreshers + 1] = function()
+        title:SetText(Theme.Colorize(L.OPT_TITLE))
+    end
 
     local subtitle = content:CreateFontString(nil, "OVERLAY")
     subtitle:SetFontObject(fonts.body)
@@ -554,22 +612,22 @@ function OptionsPanel.Create()
 
     -- Section 1: General & Action Bar
     local y = CreateSectionHeader(content, L.OPT_SECTION_GENERAL, -82)
-    y = CreateCheckbox(content, L.OPT_ONLY_IN_BG,
+    y = CreateCheckbox(content, L.OPT_ONLY_IN_BG, L.OPT_ONLY_IN_BG_DESC,
         function() return ns.db.onlyInBG end,
         function(v) ns.db.onlyInBG = v end, 16, y)
-    y = CreateCheckbox(content, L.OPT_PREVIEW_OUTSIDE,
+    y = CreateCheckbox(content, L.OPT_PREVIEW_OUTSIDE, L.OPT_PREVIEW_OUTSIDE_DESC,
         function() return ns.db.previewOutsideBG end,
         function(v) ns.db.previewOutsideBG = v end, 16, y)
-    y = CreateCheckbox(content, L.OPT_LOCK_BAR,
+    y = CreateCheckbox(content, L.OPT_LOCK_BAR, L.OPT_LOCK_BAR_DESC,
         function() return ns.db.locked end,
         function(v) ns.db.locked = v end, 16, y)
-    y = CreateCheckbox(content, L.OPT_INPUT_MODE,
+    y = CreateCheckbox(content, L.OPT_INPUT_MODE, L.OPT_INPUT_MODE_DESC,
         function() return ns.db.inputMode end,
         function(v) ns.db.inputMode = v end, 16, y)
-    y = CreateCheckbox(content, L.OPT_SHOW_CLEAR,
+    y = CreateCheckbox(content, L.OPT_SHOW_CLEAR, L.OPT_SHOW_CLEAR_DESC,
         function() return ns.db.showClear end,
         function(v) ns.db.showClear = v end, 16, y)
-    y = CreateCheckbox(content, L.OPT_USE_SHORT,
+    y = CreateCheckbox(content, L.OPT_USE_SHORT, L.OPT_USE_SHORT_DESC,
         function() return ns.db.useShortNames end,
         function(v) ns.db.useShortNames = v end, 16, y)
 
@@ -603,29 +661,117 @@ function OptionsPanel.Create()
 
     y = y - 8
 
-    -- Sliders in spacious 2-column grid
-    CreateSlider(content, L.OPT_SCALE, 0.75, 1.50, 0.05, "%.2f",
-        function() return ns.db.scale end,
-        function(v) ns.db.scale = v end, 18, y, 210)
-    y = CreateSlider(content, L.OPT_ALPHA, 0.35, 1.00, 0.05, "%.2f",
-        function() return ns.db.alpha end,
-        function(v) ns.db.alpha = v end, 258, y, 210)
-    y = CreateSlider(content, L.OPT_COOLDOWN, 0.0, 5.0, 0.5, "%.1fs",
-        function() return ns.db.cooldown end,
-        function(v) ns.db.cooldown = v end, 18, y, 210)
+    -- Class / accent theme swatches (responsive 1-line when wide, wraps cleanly when narrow)
+    local themeWrap = CreateFrame("Frame", nil, content)
+    themeWrap:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
+    themeWrap:SetPoint("TOPRIGHT", content, "TOPRIGHT", -24, y)
+    themeWrap:SetHeight(24)
 
-    -- Reset position & safe local preview button
-    local resetPosBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+    local themeLbl = themeWrap:CreateFontString(nil, "OVERLAY")
+    themeLbl:SetFontObject(fonts.body)
+    themeLbl:SetPoint("TOPLEFT", themeWrap, "TOPLEFT", 0, -5)
+    themeLbl:SetWidth(205)
+    themeLbl:SetJustifyH("LEFT")
+    themeLbl:SetText(L.OPT_THEME .. ":")
+    themeLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+
+    local swatchButtons = {}
+    local orderedSwatches = {}
+    local autoBtn = Theme.CreateButton(themeWrap, "secondary", fonts.small, function()
+        CloseActivePopup()
+        ns.db.theme = "AUTO"
+        Theme.ApplyAccent("AUTO")
+        OptionsPanel.Refresh()
+        ns.ActionBar.Refresh()
+    end)
+    autoBtn:SetSize(88, 22)
+    autoBtn:SetPoint("TOPLEFT", themeWrap, "TOPLEFT", 210, 0)
+    autoBtn:SetLabel(L.THEME_AUTO)
+    swatchButtons["AUTO"] = autoBtn
+
+    for idx = 2, #Theme.ACCENT_ORDER do
+        local id = Theme.ACCENT_ORDER[idx]
+        local meta = Theme.ACCENTS[id]
+        local btn = CreateFrame("Button", nil, themeWrap, "BackdropTemplate")
+        btn:SetSize(20, 20)
+        Theme.ApplyBackdrop(btn, Theme.HexToRGBA(meta.hex, 0.95), Theme.C.borderWindow, 1)
+        btn:SetScript("OnClick", function()
+            CloseActivePopup()
+            ns.db.theme = id
+            Theme.ApplyAccent(id)
+            OptionsPanel.Refresh()
+            ns.ActionBar.Refresh()
+        end)
+        btn:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText((L[meta.labelKey] or id) .. " (#" .. meta.hex .. ")", 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        btn:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+        swatchButtons[id] = btn
+        orderedSwatches[#orderedSwatches + 1] = btn
+    end
+
+    refreshers[#refreshers + 1] = function()
+        local cur = (ns.db and ns.db.theme) or "AUTO"
+        local isAuto = (cur == "AUTO" or cur == "forever")
+        local labelName = isAuto and "Forever" or (Theme.ACCENTS[cur] and L[Theme.ACCENTS[cur].labelKey] or cur)
+        themeLbl:SetText(L.OPT_THEME .. ": " .. Theme.Colorize(labelName))
+        autoBtn:SetStyle(isAuto and "primary" or "secondary")
+        for id, btn in pairs(swatchButtons) do
+            if id ~= "AUTO" then
+                local meta = Theme.ACCENTS[id]
+                if id == cur then
+                    btn:SetBackdropBorderColor(1, 1, 1, 1)
+                else
+                    btn:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.borderWindow))
+                end
+                btn:SetBackdropColor(Theme.UnpackRGBA(Theme.HexToRGBA(meta.hex, id == cur and 1.0 or 0.72)))
+            end
+        end
+    end
+
+    -- Responsive sliders container (3 columns when wide, 2 columns otherwise)
+    local slidersWrap = CreateFrame("Frame", nil, content)
+    slidersWrap:SetPoint("TOPLEFT", themeWrap, "BOTTOMLEFT", 0, -14)
+    slidersWrap:SetPoint("TOPRIGHT", themeWrap, "BOTTOMRIGHT", 0, -14)
+    slidersWrap:SetHeight(66)
+
+    local slScale = CreateSlider(slidersWrap, L.OPT_SCALE, 0.75, 1.50, 0.05, "%.2f",
+        function() return ns.db.scale end,
+        function(v) ns.db.scale = v end, 0, 0, 180)
+    local slAlpha = CreateSlider(slidersWrap, L.OPT_ALPHA, 0.35, 1.00, 0.05, "%.2f",
+        function() return ns.db.alpha end,
+        function(v) ns.db.alpha = v end, 200, 0, 180)
+    local slCooldown = CreateSlider(slidersWrap, L.OPT_COOLDOWN, 0.0, 5.0, 0.5, "%.1fs",
+        function() return ns.db.cooldown end,
+        function(v) ns.db.cooldown = v end, 400, 0, 180,
+        L.OPT_COOLDOWN_ZERO_HINT,
+        function(v) return (tonumber(v) or 0) <= 0 end)
+
+    -- Lower container anchored below slidersWrap so dynamic reflow never overlaps
+    local lowerWrap = CreateFrame("Frame", nil, content)
+    lowerWrap:SetPoint("TOPLEFT", slidersWrap, "BOTTOMLEFT", -18, -10)
+    lowerWrap:SetPoint("TOPRIGHT", slidersWrap, "BOTTOMRIGHT", 24, -10)
+    lowerWrap:SetHeight(600)
+
+    local topOffsetBeforeTheme = math.abs(y)
+    local advancedOpen = false
+
+    -- Reset position & safe local preview buttons
+    local resetPosBtn = Theme.CreateButton(lowerWrap, "secondary", fonts.body, function()
         CloseActivePopup()
         ns.db.pos = nil
         ns.ActionBar.ApplyPosition()
         ns.Print(L.MSG_POS_RESET)
     end)
     resetPosBtn:SetSize(165, 24)
-    resetPosBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
+    resetPosBtn:SetPoint("TOPLEFT", lowerWrap, "TOPLEFT", 18, 0)
     resetPosBtn:SetLabel(L.OPT_RESET_POS)
 
-    local testBtn = Theme.CreateButton(content, "primary", fonts.body, function()
+    local testBtn = Theme.CreateButton(lowerWrap, "primary", fonts.body, function()
         CloseActivePopup()
         ns.Print(string.format(L.MSG_SENT_PREVIEW, ns.Announcer.GetPreviewMessage("inc", 3)))
     end)
@@ -633,37 +779,182 @@ function OptionsPanel.Create()
     testBtn:SetPoint("LEFT", resetPosBtn, "RIGHT", 10, 0)
     testBtn:SetLabel(L.OPT_TEST_MSG)
 
-    y = y - 40
+    refreshers[#refreshers + 1] = function()
+        testBtn:SetStyle("primary")
+    end
 
-    -- Section 2: Message Templates
-    y = CreateSectionHeader(content, L.OPT_SECTION_TEMPLATES, y)
+    -- Compact WoW Chat-box Preview (always visible)
+    local chatBox = CreateFrame("Frame", nil, lowerWrap, "BackdropTemplate")
+    chatBox:SetPoint("TOPLEFT", lowerWrap, "TOPLEFT", 18, -36)
+    chatBox:SetPoint("TOPRIGHT", lowerWrap, "TOPRIGHT", -24, -36)
+    chatBox:SetHeight(86)
+    Theme.ApplyBackdrop(chatBox, { 0.02, 0.03, 0.05, 0.90 }, Theme.C.borderWindow, 1)
 
-    local tplHint = content:CreateFontString(nil, "OVERLAY")
+    local chatHeader = chatBox:CreateFontString(nil, "OVERLAY")
+    chatHeader:SetFontObject(fonts.small)
+    chatHeader:SetPoint("TOPLEFT", chatBox, "TOPLEFT", 10, -7)
+    chatHeader:SetText(L.OPT_CHAT_PREVIEW_TITLE)
+    chatHeader:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+
+    local chatLines = {}
+    for i = 1, 4 do
+        local line = chatBox:CreateFontString(nil, "OVERLAY")
+        line:SetFontObject(fonts.body)
+        line:SetPoint("TOPLEFT", chatBox, "TOPLEFT", 10, -(23 + (i - 1) * 15))
+        line:SetPoint("TOPRIGHT", chatBox, "TOPRIGHT", -10, -(23 + (i - 1) * 15))
+        line:SetJustifyH("LEFT")
+        chatLines[i] = line
+    end
+
+    local function GetChannelChatMeta()
+        local ch = ns.Announcer.ResolveChatChannel()
+        local who = (UnitName and UnitName("player")) or "You"
+        if ch == "INSTANCE_CHAT" then
+            return "[Battleground] [" .. who .. "]: ", "ff7f00"
+        elseif ch == "RAID" then
+            return "[Raid] [" .. who .. "]: ", "ff7f00"
+        elseif ch == "PARTY" then
+            return "[Party] [" .. who .. "]: ", "aaaaff"
+        elseif ch == "YELL" then
+            return "[" .. who .. "] yells: ", "ff4040"
+        elseif ch == "SAY" then
+            return "[" .. who .. "] says: ", "ffffff"
+        end
+        return "|cff" .. (Theme.ActiveAccentHex or "2CB8C9") .. "[Sentinel Warhorn]|r ", "e2e8f0"
+    end
+
+    refreshers[#refreshers + 1] = function()
+        local prefix, hex = GetChannelChatMeta()
+        local p1 = ns.Announcer.GetPreviewMessage("inc", 3)
+        local p2 = ns.Announcer.GetPreviewMessage("big")
+        local p3 = ns.Announcer.GetPreviewMessage("clear")
+        local p4 = ns.Announcer.GetPreviewMessage("help", 4)
+        chatLines[1]:SetText("|cff" .. hex .. prefix .. p1 .. "|r")
+        chatLines[2]:SetText("|cff" .. hex .. prefix .. p2 .. "|r")
+        chatLines[3]:SetText("|cff" .. hex .. prefix .. p3 .. "|r")
+        chatLines[4]:SetText("|cff" .. hex .. prefix .. p4 .. "|r  |cff64748b" .. L.OPT_CHAT_TAG_COMBAT .. "|r")
+    end
+
+    -- Section 2: Keybindings (moved above collapsed advanced templates for faster scanning)
+    local keysWrap = CreateFrame("Frame", nil, lowerWrap)
+    keysWrap:SetPoint("TOPLEFT", chatBox, "BOTTOMLEFT", -18, -14)
+    keysWrap:SetPoint("TOPRIGHT", chatBox, "BOTTOMRIGHT", 24, -14)
+    keysWrap:SetHeight(180)
+
+    local ky = CreateSectionHeader(keysWrap, L.OPT_SECTION_KEYS, 0)
+    local keyHint = keysWrap:CreateFontString(nil, "OVERLAY")
+    keyHint:SetFontObject(fonts.small)
+    keyHint:SetPoint("TOPLEFT", keysWrap, "TOPLEFT", 18, ky)
+    keyHint:SetPoint("TOPRIGHT", keysWrap, "TOPRIGHT", -24, ky)
+    keyHint:SetJustifyH("LEFT")
+    keyHint:SetText(L.OPT_KEY_HINT)
+    keyHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    local keysGridTop = ky - 18
+
+    local keyRowItems = {}
+    for _, spec in ipairs(BINDING_ROWS) do
+        local rowLbl = keysWrap:CreateFontString(nil, "OVERLAY")
+        rowLbl:SetFontObject(fonts.body)
+        rowLbl:SetJustifyH("LEFT")
+        rowLbl:SetText(L[spec.labelKey] or spec.id)
+        rowLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
+
+        local bindBtn = Theme.CreateButton(keysWrap, "keyBind", fonts.body, function(self, button)
+            if button == "RightButton" then
+                StopKeyCapture()
+                ApplyBinding(self._bindingId, nil)
+            elseif button == "LeftButton" then
+                StartKeyCapture(self)
+            end
+        end)
+        bindBtn._defaultOnMouseDown = bindBtn:GetScript("OnMouseDown")
+        bindBtn._bindingId = spec.id
+        bindBtn:SetSize(120, 22)
+        bindBtn:SetLabel(FormatBindingKey(spec.id))
+
+        refreshers[#refreshers + 1] = function()
+            if activeKeyRow ~= bindBtn then
+                bindBtn:SetLabel(FormatBindingKey(spec.id))
+            end
+        end
+
+        keyRowItems[#keyRowItems + 1] = { label = rowLbl, btn = bindBtn }
+    end
+
+    local openKeysBtn = Theme.CreateButton(keysWrap, "secondary", fonts.body, function()
+        CloseActivePopup()
+        StopKeyCapture()
+        if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
+            Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
+        elseif KeyBindingFrame_LoadUI then
+            KeyBindingFrame_LoadUI()
+            if KeyBindingFrame and KeyBindingFrame.Show then
+                KeyBindingFrame:Show()
+            end
+        end
+    end)
+    openKeysBtn:SetSize(180, 24)
+    openKeysBtn:SetLabel(L.OPT_OPEN_BLIZZ_KEYS)
+
+    -- Section 3: Collapsible Advanced Message Templates (collapsed by default to save space)
+    local advWrap = CreateFrame("Frame", nil, lowerWrap)
+    advWrap:SetPoint("TOPLEFT", keysWrap, "BOTTOMLEFT", 0, -14)
+    advWrap:SetPoint("TOPRIGHT", keysWrap, "BOTTOMRIGHT", 0, -14)
+    advWrap:SetHeight(48)
+
+    local advHeaderBtn = Theme.CreateButton(advWrap, "secondary", fonts.body, function()
+        CloseActivePopup()
+        advancedOpen = not advancedOpen
+        if layoutDynamic then
+            layoutDynamic(content:GetWidth())
+        end
+    end)
+    advHeaderBtn:SetSize(220, 24)
+    advHeaderBtn:SetPoint("TOPLEFT", advWrap, "TOPLEFT", 18, 0)
+    advHeaderBtn:SetLabel(L.OPT_ADV_SHOW)
+
+    local advSubHint = advWrap:CreateFontString(nil, "OVERLAY")
+    advSubHint:SetFontObject(fonts.small)
+    advSubHint:SetPoint("LEFT", advHeaderBtn, "RIGHT", 10, 0)
+    advSubHint:SetPoint("RIGHT", advWrap, "RIGHT", -24, 0)
+    advSubHint:SetJustifyH("LEFT")
+    advSubHint:SetText(L.OPT_SECTION_TEMPLATES_HINT)
+    advSubHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+
+    local advBody = CreateFrame("Frame", nil, advWrap)
+    advBody:SetPoint("TOPLEFT", advWrap, "TOPLEFT", 0, -32)
+    advBody:SetPoint("TOPRIGHT", advWrap, "TOPRIGHT", 0, -32)
+    advBody:SetHeight(290)
+    advBody:Hide()
+
+    local ay = CreateSectionHeader(advBody, L.OPT_SECTION_TEMPLATES, 0)
+
+    local tplHint = advBody:CreateFontString(nil, "OVERLAY")
     tplHint:SetFontObject(fonts.small)
-    tplHint:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
-    tplHint:SetPoint("TOPRIGHT", content, "TOPRIGHT", -24, y)
+    tplHint:SetPoint("TOPLEFT", advBody, "TOPLEFT", 18, ay)
+    tplHint:SetPoint("TOPRIGHT", advBody, "TOPRIGHT", -24, ay)
     tplHint:SetJustifyH("LEFT")
     tplHint:SetText(L.OPT_TPL_HINT)
     tplHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
-    y = y - 22
+    ay = ay - 22
 
-    y = CreateEditBox(content, L.OPT_TPL_INC,
+    ay = CreateEditBox(advBody, L.OPT_TPL_INC,
         function() return ns.db.templateInc end,
-        function(v) ns.db.templateInc = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.inc end, 18, y, 420)
-    y = CreateEditBox(content, L.OPT_TPL_BIG,
+        function(v) ns.db.templateInc = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.inc end, 18, ay, 420)
+    ay = CreateEditBox(advBody, L.OPT_TPL_BIG,
         function() return ns.db.templateBig end,
-        function(v) ns.db.templateBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.big end, 18, y, 420)
-    y = CreateEditBox(content, L.OPT_TPL_CLEAR,
+        function(v) ns.db.templateBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.big end, 18, ay, 420)
+    ay = CreateEditBox(advBody, L.OPT_TPL_CLEAR,
         function() return ns.db.templateClear end,
-        function(v) ns.db.templateClear = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.clear end, 18, y, 420)
-    y = CreateEditBox(content, L.OPT_TPL_HELP,
+        function(v) ns.db.templateClear = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.clear end, 18, ay, 420)
+    ay = CreateEditBox(advBody, L.OPT_TPL_HELP,
         function() return ns.db.templateHelp end,
-        function(v) ns.db.templateHelp = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.help end, 18, y, 420)
-    y = CreateEditBox(content, L.OPT_TPL_HELP_BIG,
+        function(v) ns.db.templateHelp = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.help end, 18, ay, 420)
+    ay = CreateEditBox(advBody, L.OPT_TPL_HELP_BIG,
         function() return ns.db.templateHelpBig end,
-        function(v) ns.db.templateHelpBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.helpBig end, 18, y, 420)
+        function(v) ns.db.templateHelpBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.helpBig end, 18, ay, 420)
 
-    local presetFullBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+    local presetFullBtn = Theme.CreateButton(advBody, "secondary", fonts.body, function()
         CloseActivePopup()
         ns.db.templateInc = ns.Announcer.DEFAULT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.DEFAULT_TEMPLATES.big
@@ -674,10 +965,10 @@ function OptionsPanel.Create()
         ns.ActionBar.Refresh()
     end)
     presetFullBtn:SetSize(110, 24)
-    presetFullBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
+    presetFullBtn:SetPoint("TOPLEFT", advBody, "TOPLEFT", 18, ay)
     presetFullBtn:SetLabel(L.OPT_PRESET_FULL)
 
-    local presetShortBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+    local presetShortBtn = Theme.CreateButton(advBody, "secondary", fonts.body, function()
         CloseActivePopup()
         ns.db.templateInc = ns.Announcer.SHORT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.SHORT_TEMPLATES.big
@@ -691,7 +982,7 @@ function OptionsPanel.Create()
     presetShortBtn:SetPoint("LEFT", presetFullBtn, "RIGHT", 8, 0)
     presetShortBtn:SetLabel(L.OPT_PRESET_SHORT)
 
-    local resetTplBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+    local resetTplBtn = Theme.CreateButton(advBody, "secondary", fonts.body, function()
         CloseActivePopup()
         ns.db.templateInc = ns.Announcer.DEFAULT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.DEFAULT_TEMPLATES.big
@@ -711,81 +1002,108 @@ function OptionsPanel.Create()
         presetShortBtn:SetStyle(TemplatesMatch(ns.Announcer.SHORT_TEMPLATES) and "primary" or "secondary")
     end
 
-    y = y - 34
+    local advBodyHeight = math.abs(ay) + 38
+    advBody:SetHeight(advBodyHeight)
 
-    local previewText = content:CreateFontString(nil, "OVERLAY")
-    previewText:SetFontObject(fonts.body)
-    previewText:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
-    previewText:SetPoint("TOPRIGHT", content, "TOPRIGHT", -24, y)
-    previewText:SetJustifyH("LEFT")
-    previewText:SetTextColor(Theme.UnpackRGBA(Theme.C.goldText))
-    refreshers[#refreshers + 1] = function()
-        local p1 = ns.Announcer.GetPreviewMessage("inc", 3)
-        local p2 = ns.Announcer.GetPreviewMessage("big")
-        local p3 = ns.Announcer.GetPreviewMessage("clear")
-        local p4 = ns.Announcer.GetPreviewMessage("help", 4)
-        previewText:SetText(L.OPT_PREVIEW_LBL .. "  " .. p1 .. " | " .. p2 .. " | " .. p3 .. "\n" .. p4)
+    layoutDynamic = function(contentWidth)
+        local availW = math.max(460, (contentWidth or content:GetWidth() or 560) - 42)
+
+        -- Reflow color swatches aligned to the same x=210 grid column as selectors above
+        local sx = 304
+        local sy = 0
+        for _, btn in ipairs(orderedSwatches) do
+            if sx + 20 > availW then
+                sx = 210
+                sy = sy - 25
+            end
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", themeWrap, "TOPLEFT", sx, sy - 1)
+            sx = sx + 24
+        end
+        local themeH = (sy == 0) and 24 or (math.abs(sy) + 24)
+        themeWrap:SetHeight(themeH)
+
+        -- Reflow sliders: 3 columns when wide, 2 columns fallback
+        local slH
+        if availW >= 540 then
+            local gap = 20
+            local colW = math.min(220, math.floor((availW - gap * 2) / 3))
+            slScale:SetSliderWidth(colW)
+            slAlpha:SetSliderWidth(colW)
+            slCooldown:SetSliderWidth(colW)
+            slScale:ClearAllPoints()
+            slScale:SetPoint("TOPLEFT", slidersWrap, "TOPLEFT", 0, 0)
+            slAlpha:ClearAllPoints()
+            slAlpha:SetPoint("TOPLEFT", slidersWrap, "TOPLEFT", colW + gap, 0)
+            slCooldown:ClearAllPoints()
+            slCooldown:SetPoint("TOPLEFT", slidersWrap, "TOPLEFT", (colW + gap) * 2, 0)
+            slH = 68
+        else
+            local gap = 24
+            local colW = math.min(220, math.floor((availW - gap) / 2))
+            slScale:SetSliderWidth(colW)
+            slAlpha:SetSliderWidth(colW)
+            slCooldown:SetSliderWidth(colW)
+            slScale:ClearAllPoints()
+            slScale:SetPoint("TOPLEFT", slidersWrap, "TOPLEFT", 0, 0)
+            slAlpha:ClearAllPoints()
+            slAlpha:SetPoint("TOPLEFT", slidersWrap, "TOPLEFT", colW + gap, 0)
+            slCooldown:ClearAllPoints()
+            slCooldown:SetPoint("TOPLEFT", slidersWrap, "TOPLEFT", 0, -52)
+            slH = 120
+        end
+        slidersWrap:SetHeight(slH)
+
+        -- Reflow keybindings: 2 columns when wide, 1 column fallback
+        local keysBottomY
+        if availW >= 540 then
+            local colGap = 20
+            local colW = math.floor((availW - colGap) / 2)
+            local btnW = 104
+            local lblW = math.max(100, colW - btnW - 8)
+            for idx, item in ipairs(keyRowItems) do
+                local col = (idx - 1) % 2
+                local row = math.floor((idx - 1) / 2)
+                local rx = 18 + col * (colW + colGap)
+                local ry = keysGridTop - row * 26
+                item.label:ClearAllPoints()
+                item.label:SetPoint("TOPLEFT", keysWrap, "TOPLEFT", rx, ry - 5)
+                item.label:SetWidth(lblW)
+                item.btn:ClearAllPoints()
+                item.btn:SetPoint("TOPLEFT", keysWrap, "TOPLEFT", rx + lblW + 8, ry)
+                item.btn:SetWidth(btnW)
+            end
+            local rows = math.ceil(#keyRowItems / 2)
+            keysBottomY = keysGridTop - rows * 26 - 8
+        else
+            for idx, item in ipairs(keyRowItems) do
+                local ry = keysGridTop - (idx - 1) * 26
+                item.label:ClearAllPoints()
+                item.label:SetPoint("TOPLEFT", keysWrap, "TOPLEFT", 18, ry - 5)
+                item.label:SetWidth(235)
+                item.btn:ClearAllPoints()
+                item.btn:SetPoint("TOPLEFT", keysWrap, "TOPLEFT", 260, ry)
+                item.btn:SetWidth(180)
+            end
+            keysBottomY = keysGridTop - #keyRowItems * 26 - 8
+        end
+        openKeysBtn:ClearAllPoints()
+        openKeysBtn:SetPoint("TOPLEFT", keysWrap, "TOPLEFT", 18, keysBottomY)
+        local keysH = math.abs(keysBottomY) + 30
+        keysWrap:SetHeight(keysH)
+
+        -- Collapsible Advanced Templates section
+        advHeaderBtn:SetLabel(advancedOpen and L.OPT_ADV_HIDE or L.OPT_ADV_SHOW)
+        advBody:SetShown(advancedOpen)
+        local advH = advancedOpen and (32 + advBodyHeight) or 30
+        advWrap:SetHeight(advH)
+
+        local lowerH = 36 + 86 + 14 + keysH + 14 + advH + 30
+        lowerWrap:SetHeight(lowerH)
+        content:SetHeight(topOffsetBeforeTheme + themeH + 14 + slH + 10 + lowerH)
     end
 
-    y = y - 40
-
-    -- Section 3: Keybindings (all 8 actions from Bindings.xml, keyboard + mouse + wheel)
-    y = CreateSectionHeader(content, L.OPT_SECTION_KEYS, y)
-    local keyHint = content:CreateFontString(nil, "OVERLAY")
-    keyHint:SetFontObject(fonts.small)
-    keyHint:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
-    keyHint:SetText(L.OPT_KEY_HINT)
-    keyHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
-    y = y - 20
-
-    for _, spec in ipairs(BINDING_ROWS) do
-        local rowLbl = content:CreateFontString(nil, "OVERLAY")
-        rowLbl:SetFontObject(fonts.body)
-        rowLbl:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y - 5)
-        rowLbl:SetText(L[spec.labelKey] or spec.id)
-        rowLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
-
-        local bindBtn = Theme.CreateButton(content, "keyBind", fonts.body, function(self, button)
-            if button == "RightButton" then
-                StopKeyCapture()
-                ApplyBinding(self._bindingId, nil)
-            elseif button == "LeftButton" then
-                StartKeyCapture(self)
-            end
-        end)
-        bindBtn._defaultOnMouseDown = bindBtn:GetScript("OnMouseDown")
-        bindBtn._bindingId = spec.id
-        bindBtn:SetSize(180, 22)
-        bindBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 260, y)
-        bindBtn:SetLabel(FormatBindingKey(spec.id))
-
-        refreshers[#refreshers + 1] = function()
-            if activeKeyRow ~= bindBtn then
-                bindBtn:SetLabel(FormatBindingKey(spec.id))
-            end
-        end
-
-        y = y - 26
-    end
-
-    y = y - 10
-    local openKeysBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
-        CloseActivePopup()
-        StopKeyCapture()
-        if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
-            Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
-        elseif KeyBindingFrame_LoadUI then
-            KeyBindingFrame_LoadUI()
-            if KeyBindingFrame and KeyBindingFrame.Show then
-                KeyBindingFrame:Show()
-            end
-        end
-    end)
-    openKeysBtn:SetSize(180, 24)
-    openKeysBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
-    openKeysBtn:SetLabel(L.OPT_OPEN_BLIZZ_KEYS)
-
-    content:SetHeight(math.abs(y) + 50)
+    layoutDynamic(content:GetWidth())
 
     -- Register in Options -> AddOns (modern Settings API with legacy fallback)
     if Settings and Settings.RegisterCanvasLayoutCategory then

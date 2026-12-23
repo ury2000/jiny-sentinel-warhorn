@@ -3,6 +3,10 @@ local ADDON, ns = ...
 local Announcer = {}
 ns.Announcer = Announcer
 
+Announcer.BURST_MAX = 3
+Announcer.BURST_WINDOW = 3.0
+Announcer.BURST_LOCKOUT = 3.0
+
 Announcer.DEFAULT_TEMPLATES = {
     inc = "{zone} inc +{count} enemies",
     big = "{zone} +BIG Inc",
@@ -187,6 +191,47 @@ function Announcer.GetDebugStatus()
     )
 end
 
+-- Tracks rapid sends when cooldown is 0.
+-- Returns: triggeredWarning (bool), lockoutSeconds (number)
+function Announcer.RegisterBurstSend(now)
+    local t = now or (GetTime and GetTime() or 0)
+    local times = ns.state and ns.state.burstTimes
+    if type(times) ~= "table" then
+        times = {}
+        if ns.state then
+            ns.state.burstTimes = times
+        end
+    end
+    local kept = {}
+    for _, ts in ipairs(times) do
+        if (t - ts) <= Announcer.BURST_WINDOW then
+            kept[#kept + 1] = ts
+        end
+    end
+    kept[#kept + 1] = t
+    if #kept >= Announcer.BURST_MAX then
+        if ns.state then
+            ns.state.burstTimes = {}
+            ns.state.burstLockedUntil = t + Announcer.BURST_LOCKOUT
+        end
+        ns.Print(string.format(ns.L.MSG_SPAM_WARN, Announcer.BURST_LOCKOUT))
+        return true, Announcer.BURST_LOCKOUT
+    end
+    if ns.state then
+        ns.state.burstTimes = kept
+    end
+    return false, 0
+end
+
+function Announcer.CheckBurstLockout(now)
+    local t = now or (GetTime and GetTime() or 0)
+    local lockedUntil = (ns.state and ns.state.burstLockedUntil) or 0
+    if lockedUntil > t then
+        return true, lockedUntil - t
+    end
+    return false, 0
+end
+
 function Announcer.Send(kind, count, explicitZoneId)
     local L = ns.L
     local db = ns.db or {}
@@ -199,6 +244,15 @@ function Announcer.Send(kind, count, explicitZoneId)
             ns.Print(string.format(L.MSG_COOLDOWN, cooldown - elapsed))
             if ns.ActionBar and ns.ActionBar.TriggerCooldown then
                 ns.ActionBar.TriggerCooldown(cooldown, true)
+            end
+            return false
+        end
+    elseif cooldown <= 0 then
+        local locked, rem = Announcer.CheckBurstLockout(now)
+        if locked then
+            ns.Print(string.format(L.MSG_SPAM_LOCKED, rem))
+            if ns.ActionBar and ns.ActionBar.TriggerCooldown then
+                ns.ActionBar.TriggerCooldown(rem, true)
             end
             return false
         end
@@ -265,6 +319,11 @@ function Announcer.Send(kind, count, explicitZoneId)
 
     if cooldown > 0 and ns.ActionBar and ns.ActionBar.TriggerCooldown then
         ns.ActionBar.TriggerCooldown(cooldown, false)
+    elseif cooldown <= 0 then
+        local warned, lockSec = Announcer.RegisterBurstSend(now)
+        if warned and ns.ActionBar and ns.ActionBar.TriggerCooldown then
+            ns.ActionBar.TriggerCooldown(lockSec, false, true)
+        end
     end
 
     return true, message, channel
