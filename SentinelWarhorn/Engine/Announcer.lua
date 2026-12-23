@@ -197,6 +197,9 @@ function Announcer.Send(kind, count, explicitZoneId)
         local elapsed = now - ns.state.lastSentAt
         if elapsed < cooldown then
             ns.Print(string.format(L.MSG_COOLDOWN, cooldown - elapsed))
+            if ns.ActionBar and ns.ActionBar.TriggerCooldown then
+                ns.ActionBar.TriggerCooldown(cooldown, true)
+            end
             return false
         end
     end
@@ -258,6 +261,10 @@ function Announcer.Send(kind, count, explicitZoneId)
         if ns.ActionBar and ns.ActionBar.Refresh then
             ns.ActionBar.Refresh()
         end
+    end
+
+    if cooldown > 0 and ns.ActionBar and ns.ActionBar.TriggerCooldown then
+        ns.ActionBar.TriggerCooldown(cooldown, false)
     end
 
     return true, message, channel

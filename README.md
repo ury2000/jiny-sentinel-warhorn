@@ -27,10 +27,10 @@ Announces incoming enemies and base status **always in English** via one-click b
 
 ## Slash Commands
 
-- `/sw` or `/warhorn` - Toggle the action bar
-- `/sw config` - Open `Options -> AddOns -> Sentinel Warhorn`
-- `/sw lock` - Lock / unlock dragging
-- `/sw preview` - Toggle preview bar outside Battlegrounds
-- `/sw auto` - Reset pinned target zone to auto-detection
-- `/sw reset` - Reset bar position to default
-- `/sw coords` - Print current BG, `uiMapID`, coordinates, subzone, and detected base
+- `/warhorn` or `/sw` - Toggle the action bar
+- `/warhorn config` - Open `Options -> AddOns -> Sentinel Warhorn`
+- `/warhorn lock` - Lock / unlock dragging
+- `/warhorn preview` - Toggle preview bar outside Battlegrounds
+- `/warhorn auto` - Reset pinned target zone to auto-detection
+- `/warhorn reset` - Reset bar position to default
+- `/warhorn coords` - Print current BG, `uiMapID`, coordinates, subzone, and detected base

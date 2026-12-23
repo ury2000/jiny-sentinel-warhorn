@@ -40,20 +40,19 @@ local function SaveBarPosition(frame)
     if scale == 0 then
         scale = 1
     end
-    local right = frame:GetRight()
+    local left = frame:GetLeft()
     local top = frame:GetTop()
-    local parentRight = UIParent:GetRight()
     local parentTop = UIParent:GetTop()
-    if not right or not top or not parentRight or not parentTop then
+    if not left or not top or not parentTop then
         return
     end
-    local x = math.floor(right - (parentRight / scale) + 0.5)
+    local x = math.floor(left + 0.5)
     local y = math.floor(top - (parentTop / scale) + 0.5)
     frame:ClearAllPoints()
-    frame:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", x, y)
+    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, y)
     ns.db.pos = {
-        point = "TOPRIGHT",
-        relPoint = "TOPRIGHT",
+        point = "TOPLEFT",
+        relPoint = "TOPLEFT",
         x = x,
         y = y,
     }
@@ -134,6 +133,59 @@ local function StartCooldownOverlay(duration)
             bar.cdFill:SetColorTexture(0.64, 0.79, 0.53, 0.72)
         end
     end)
+end
+
+local function TriggerCooldownBump()
+    if not bar or not bar.cdOverlay or not bar.cdOverlay:IsShown() then
+        return
+    end
+    local now = GetTime and GetTime() or 0
+    cdBumpedUntil = now + 0.18
+    if bar.cdFill then
+        bar.cdFill:SetColorTexture(0.97, 0.44, 0.44, 0.85)
+    end
+end
+
+function ActionBar.TriggerCooldown(duration, isBump)
+    if isBump then
+        TriggerCooldownBump()
+    else
+        StartCooldownOverlay(duration)
+    end
+end
+
+local function ApplyZoneBadgeStyle(inCombat, isManual)
+    if not bar or not bar.zoneBadge then
+        return
+    end
+    local Theme = ns.Theme
+    if inCombat then
+        bar:SetBackdropBorderColor(0.62, 0.07, 0.22, 1.0)
+        bar.zoneBadge:SetBackdropColor(Theme.UnpackRGBA(Theme.C.bgCard))
+        bar.zoneBadge:SetBackdropBorderColor(0.62, 0.07, 0.22, 1.0)
+        bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.crimsonText))
+    elseif isManual then
+        local st = Theme.ButtonStyles.zoneManual
+        bar:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.borderWindow))
+        bar.zoneBadge:SetBackdropColor(Theme.UnpackRGBA(st.bg))
+        bar.zoneBadge:SetBackdropBorderColor(Theme.UnpackRGBA(st.border))
+        bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(st.text))
+    else
+        bar:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.borderWindow))
+        bar.zoneBadge:SetBackdropColor(Theme.UnpackRGBA(Theme.C.bgCard))
+        bar.zoneBadge:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.sageBorder))
+        bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
+    end
+end
+
+local function UpdateGripVisual()
+    if not bar or not bar.gripDots then
+        return
+    end
+    local color = (ns.db and ns.db.locked) and ns.Theme.C.goldText or ns.Theme.C.textMuted
+    for _, dot in ipairs(bar.gripDots) do
+        dot:SetColorTexture(ns.Theme.UnpackRGBA(color))
+    end
 end
 
 local function LayoutRow(parent, buttons)
@@ -262,12 +314,14 @@ function ActionBar.Create()
     grip:RegisterForClicks("RightButtonUp")
     bar.grip = grip
 
+    bar.gripDots = {}
     for row = 0, 2 do
         for col = 0, 1 do
             local dot = grip:CreateTexture(nil, "OVERLAY")
             dot:SetSize(2, 2)
             dot:SetColorTexture(Theme.UnpackRGBA(Theme.C.textMuted))
             dot:SetPoint("CENTER", grip, "CENTER", -2 + col * 4, 5 - row * 5)
+            bar.gripDots[#bar.gripDots + 1] = dot
         end
     end
 
@@ -294,7 +348,7 @@ function ActionBar.Create()
         GameTooltip:Hide()
     end)
 
-    -- Fixed read-only base badge showing the auto-detected zone abbreviation
+    -- Fixed base badge showing the auto-detected (or manually pinned) zone abbreviation
     local zoneBadge = CreateFrame("Frame", nil, bar, "BackdropTemplate")
     zoneBadge:SetSize(ZONE_BADGE_MIN_W, BTN_HEIGHT)
     zoneBadge:EnableMouse(true)
@@ -305,14 +359,32 @@ function ActionBar.Create()
     zoneBadge.label:SetPoint("CENTER", zoneBadge, "CENTER", 0, 0)
     zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
 
+    zoneBadge:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" and ns.state and ns.state.manualZoneId then
+            if SentinelWarhorn_ResetAuto then
+                SentinelWarhorn_ResetAuto()
+            end
+        end
+    end)
     zoneBadge:SetScript("OnEnter", function(self)
         local bg, autoZone, method = ns.Locator.ResolveContext()
+        local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
         local useShort = not ns.db or ns.db.useShortNames ~= false
-        local zName = autoZone and (autoZone.name or autoZone.short) or L.NO_ZONE
-        local zShort = ns.Battlegrounds.GetZoneLabel(autoZone, useShort)
+        local zName = targetZone and (targetZone.name or targetZone.short) or L.NO_ZONE
+        local zShort = ns.Battlegrounds.GetZoneLabel(targetZone, useShort)
         local bgName = bg and bg.name or "BG"
-        local hint = (InCombatLockdown and InCombatLockdown()) and ("|cfff87171" .. L.TT_ZONE_COMBAT .. "|r") or ("|cff94a3b8" .. L.TT_ZONE_BTN .. "|r")
+        local hint
+        if InCombatLockdown and InCombatLockdown() then
+            hint = "|cfff87171" .. L.TT_ZONE_COMBAT .. "|r"
+        elseif isManual then
+            hint = "|cfffde68a" .. L.TT_ZONE_MANUAL .. "|r"
+        else
+            hint = "|cff94a3b8" .. L.TT_ZONE_BTN .. "|r"
+        end
         local mode = (method == "preview") and (" [" .. L.PREVIEW_TAG .. "]") or ""
+        if isManual then
+            mode = mode .. " [" .. L.MANUAL_TAG .. "]"
+        end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(bgName .. mode .. "\n" .. zShort .. " - " .. zName .. "\n" .. hint, 1, 1, 1, 1, true)
         GameTooltip:Show()
@@ -384,8 +456,22 @@ function ActionBar.Create()
     enemyInput:SetFontObject(fonts.btn)
     enemyInput:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
     enemyInput:SetText("1")
+    bar._lastCustomCount = "1"
     Theme.ApplyBackdrop(enemyInput, Theme.C.bgCard, Theme.C.borderWindow, 1)
-    enemyInput:SetScript("OnTextChanged", function()
+    enemyInput:SetScript("OnTextChanged", function(self)
+        local raw = self:GetText() or ""
+        local sanitized = raw:gsub("[^%d%+%-]", "")
+        if sanitized ~= raw then
+            local cursor = self:GetCursorPosition() or #sanitized
+            self:SetText(sanitized)
+            self:SetCursorPosition(math.min(cursor, #sanitized))
+            return
+        end
+        local effective = (sanitized ~= "") and sanitized or "1"
+        if effective == bar._lastCustomCount then
+            return
+        end
+        bar._lastCustomCount = effective
         if ns.ActionBar and ns.ActionBar.UpdateSecureAttributes then
             ActionBar.UpdateSecureAttributes()
         end
@@ -418,11 +504,7 @@ function ActionBar.Create()
     cdOverlay:EnableMouse(true)
     cdOverlay:Hide()
     cdOverlay:SetScript("OnClick", function()
-        local now = GetTime and GetTime() or 0
-        cdBumpedUntil = now + 0.18
-        if bar.cdFill then
-            bar.cdFill:SetColorTexture(0.97, 0.44, 0.44, 0.85)
-        end
+        TriggerCooldownBump()
     end)
     local cdFill = cdOverlay:CreateTexture(nil, "OVERLAY")
     cdFill:SetHeight(2)
@@ -458,16 +540,9 @@ function ActionBar.SetCombatState(inCombat)
     if not bar then
         return
     end
-    local Theme = ns.Theme
-    if inCombat then
-        bar:SetBackdropBorderColor(0.62, 0.07, 0.22, 1.0)
-        bar.zoneBadge:SetBackdropBorderColor(0.62, 0.07, 0.22, 1.0)
-        bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.crimsonText))
-    else
-        bar:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.borderWindow))
-        bar.zoneBadge:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.sageBorder))
-        bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
-    end
+    local bg, autoZone = ns.Locator.ResolveContext()
+    local _, isManual = ns.Locator.GetTargetZone(bg, autoZone)
+    ApplyZoneBadgeStyle(inCombat, isManual)
     UpdateLayout()
 end
 
@@ -553,32 +628,26 @@ function ActionBar.Refresh()
     ActionBar.UpdateSecureAttributes()
 
     local bg, autoZone = ns.Locator.ResolveContext()
-    local targetZone = ns.Locator.GetTargetZone(bg, autoZone)
+    local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
     local useShort = db.useShortNames ~= false
     local zoneText = ns.Battlegrounds.GetZoneLabel(targetZone, useShort)
     if zoneText == "" then
         zoneText = L.NO_ZONE
     end
+    local badgeText = isManual and (L.MANUAL_TAG .. ": " .. zoneText) or zoneText
 
-    bar.zoneBadge.label:SetText(zoneText)
+    bar.zoneBadge.label:SetText(badgeText)
     local desiredW = math.ceil((bar.zoneBadge.label:GetStringWidth() or 28) + 16)
     if desiredW < ZONE_BADGE_MIN_W then
         desiredW = ZONE_BADGE_MIN_W
-    elseif desiredW > ZONE_BADGE_MAX_W then
-        desiredW = ZONE_BADGE_MAX_W
+    elseif desiredW > (isManual and (ZONE_BADGE_MAX_W + 28) or ZONE_BADGE_MAX_W) then
+        desiredW = isManual and (ZONE_BADGE_MAX_W + 28) or ZONE_BADGE_MAX_W
     end
     bar.zoneBadge:SetWidth(desiredW)
 
     local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
-    if inCombat then
-        bar:SetBackdropBorderColor(0.62, 0.07, 0.22, 1.0)
-        bar.zoneBadge:SetBackdropBorderColor(0.62, 0.07, 0.22, 1.0)
-        bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.crimsonText))
-    else
-        bar:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.borderWindow))
-        bar.zoneBadge:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.sageBorder))
-        bar.zoneBadge.label:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
-    end
+    ApplyZoneBadgeStyle(inCombat, isManual)
+    UpdateGripVisual()
 
     UpdateLayout()
 

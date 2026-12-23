@@ -6,6 +6,7 @@ ns.OptionsPanel = OptionsPanel
 local panel = nil
 local category = nil
 local activeKeyRow = nil
+local activePopup = nil
 local refreshers = {}
 
 local CHANNEL_ORDER = { "AUTO", "INSTANCE_CHAT", "RAID", "PARTY", "SAY", "YELL", "LOCAL" }
@@ -17,7 +18,16 @@ local BINDING_ROWS = {
     { id = "SENTINELWARHORN_INC_BIG", labelKey = "BIND_INC_BIG" },
     { id = "SENTINELWARHORN_CLEAR", labelKey = "BIND_CLEAR" },
     { id = "SENTINELWARHORN_TOGGLE", labelKey = "BIND_TOGGLE" },
+    { id = "SENTINELWARHORN_RESET_AUTO", labelKey = "BIND_RESET_AUTO" },
+    { id = "SENTINELWARHORN_CYCLE_ZONE", labelKey = "BIND_CYCLE_ZONE" },
 }
+
+local function CloseActivePopup()
+    if activePopup then
+        activePopup:Hide()
+        activePopup = nil
+    end
+end
 
 local function GetChannelLabel(key)
     local L = ns.L
@@ -45,11 +55,53 @@ local function FormatBindingKey(bindingId)
     return key
 end
 
+local function GetActionDisplayName(action)
+    if not action or action == "" then
+        return ""
+    end
+    local label = _G["BINDING_NAME_" .. action]
+    if label and label ~= "" then
+        return label
+    end
+    if GetBindingName then
+        local ok, name = pcall(GetBindingName, action)
+        if ok and name and name ~= "" then
+            return name
+        end
+    end
+    return action
+end
+
 local function IsModifierKey(key)
     return key == "LSHIFT" or key == "RSHIFT"
         or key == "LCTRL" or key == "RCTRL"
         or key == "LALT" or key == "RALT"
         or key == "SHIFT" or key == "CTRL" or key == "ALT"
+end
+
+local function BuildCombo(baseKey)
+    local combo = ""
+    if IsControlKeyDown and IsControlKeyDown() then
+        combo = combo .. "CTRL-"
+    end
+    if IsAltKeyDown and IsAltKeyDown() then
+        combo = combo .. "ALT-"
+    end
+    if IsShiftKeyDown and IsShiftKeyDown() then
+        combo = combo .. "SHIFT-"
+    end
+    return combo .. baseKey
+end
+
+local function MapMouseButton(button)
+    if button == "MiddleButton" then
+        return "BUTTON3"
+    elseif button == "Button4" then
+        return "BUTTON4"
+    elseif button == "Button5" then
+        return "BUTTON5"
+    end
+    return nil
 end
 
 local function StopKeyCapture()
@@ -59,10 +111,13 @@ local function StopKeyCapture()
     local row = activeKeyRow
     activeKeyRow = nil
     row:EnableKeyboard(false)
+    row:EnableMouseWheel(false)
     if row.SetPropagateKeyboardInput then
         row:SetPropagateKeyboardInput(true)
     end
     row:SetScript("OnKeyDown", nil)
+    row:SetScript("OnMouseWheel", nil)
+    row:SetScript("OnMouseDown", row._defaultOnMouseDown)
     row:SetStyle("keyBind")
     row:SetLabel(FormatBindingKey(row._bindingId))
 end
@@ -72,6 +127,13 @@ local function ApplyBinding(bindingId, combo)
     if InCombatLockdown and InCombatLockdown() then
         ns.Print(L.OPT_COMBAT_ERR)
         return
+    end
+    local prevAction = nil
+    if combo and GetBindingAction then
+        local existing = GetBindingAction(combo)
+        if existing and existing ~= "" and existing ~= bindingId then
+            prevAction = existing
+        end
     end
     local old1, old2 = GetBindingKey(bindingId)
     if old1 then
@@ -83,6 +145,9 @@ local function ApplyBinding(bindingId, combo)
     if combo then
         SetBinding(combo, bindingId)
         ns.Print(string.format(L.MSG_KEY_BOUND, _G["BINDING_NAME_" .. bindingId] or bindingId, combo))
+        if prevAction then
+            ns.Print(string.format(L.MSG_KEY_OVERWRITE, combo, GetActionDisplayName(prevAction)))
+        end
     else
         ns.Print(string.format(L.MSG_KEY_UNBOUND, _G["BINDING_NAME_" .. bindingId] or bindingId))
     end
@@ -102,11 +167,13 @@ local function StartKeyCapture(row)
         StopKeyCapture()
         return
     end
+    CloseActivePopup()
     StopKeyCapture()
     activeKeyRow = row
     row:SetStyle("keyListen")
     row:SetLabel(L.OPT_KEY_PRESS)
     row:EnableKeyboard(true)
+    row:EnableMouseWheel(true)
     if row.SetPropagateKeyboardInput then
         row:SetPropagateKeyboardInput(false)
     end
@@ -118,20 +185,28 @@ local function StartKeyCapture(row)
             StopKeyCapture()
             return
         end
-        local combo = ""
-        if IsControlKeyDown and IsControlKeyDown() then
-            combo = combo .. "CTRL-"
-        end
-        if IsAltKeyDown and IsAltKeyDown() then
-            combo = combo .. "ALT-"
-        end
-        if IsShiftKeyDown and IsShiftKeyDown() then
-            combo = combo .. "SHIFT-"
-        end
-        combo = combo .. key
+        local combo = BuildCombo(key)
         local targetId = self._bindingId
         StopKeyCapture()
         ApplyBinding(targetId, combo)
+    end)
+    row:SetScript("OnMouseWheel", function(self, delta)
+        local wheelKey = (delta and delta > 0) and "MOUSEWHEELUP" or "MOUSEWHEELDOWN"
+        local combo = BuildCombo(wheelKey)
+        local targetId = self._bindingId
+        StopKeyCapture()
+        ApplyBinding(targetId, combo)
+    end)
+    row:SetScript("OnMouseDown", function(self, button)
+        local mapped = MapMouseButton(button)
+        if mapped then
+            local combo = BuildCombo(mapped)
+            local targetId = self._bindingId
+            StopKeyCapture()
+            ApplyBinding(targetId, combo)
+        elseif self._defaultOnMouseDown then
+            self._defaultOnMouseDown(self, button)
+        end
     end)
 end
 
@@ -171,6 +246,120 @@ local function CreateCheckbox(parent, label, getFunc, setFunc, x, y)
     return y - 26
 end
 
+local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, getLabel, y)
+    local Theme = ns.Theme
+    local fonts = Theme.Fonts()
+
+    local lbl = parent:CreateFontString(nil, "OVERLAY")
+    lbl:SetFontObject(fonts.body)
+    lbl:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y - 5)
+    lbl:SetWidth(205)
+    lbl:SetJustifyH("LEFT")
+    lbl:SetText(label .. ":")
+    lbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+
+    local prevBtn = Theme.CreateButton(parent, "secondary", fonts.body, function()
+        CloseActivePopup()
+        local opts = getOptions()
+        local cur = getValue()
+        local prevIdx = #opts
+        for i, v in ipairs(opts) do
+            if v == cur then
+                prevIdx = ((i - 2) % #opts) + 1
+                break
+            end
+        end
+        setValue(opts[prevIdx])
+        OptionsPanel.Refresh()
+    end)
+    prevBtn:SetSize(24, 24)
+    prevBtn:SetPoint("TOPLEFT", parent, "TOPLEFT", 228, y)
+    prevBtn:SetLabel("<")
+
+    local mainBtn = Theme.CreateButton(parent, "secondary", fonts.body, nil)
+    mainBtn:SetSize(222, 24)
+    mainBtn:SetPoint("LEFT", prevBtn, "RIGHT", 4, 0)
+
+    local nextBtn = Theme.CreateButton(parent, "secondary", fonts.body, function()
+        CloseActivePopup()
+        local opts = getOptions()
+        local cur = getValue()
+        local nextIdx = 1
+        for i, v in ipairs(opts) do
+            if v == cur then
+                nextIdx = (i % #opts) + 1
+                break
+            end
+        end
+        setValue(opts[nextIdx])
+        OptionsPanel.Refresh()
+    end)
+    nextBtn:SetSize(24, 24)
+    nextBtn:SetPoint("LEFT", mainBtn, "RIGHT", 4, 0)
+    nextBtn:SetLabel(">")
+
+    local popup = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    popup:SetFrameStrata("DIALOG")
+    popup:SetFrameLevel(parent:GetFrameLevel() + 20)
+    popup:SetPoint("TOPLEFT", prevBtn, "BOTTOMLEFT", 0, -2)
+    popup:SetWidth(278)
+    popup:Hide()
+    Theme.ApplyBackdrop(popup, Theme.C.bgPopup, Theme.C.borderWindow, 1)
+
+    local itemButtons = {}
+    local function PopulatePopup()
+        local opts = getOptions()
+        local cur = getValue()
+        local itemH = 22
+        local pad = 4
+        for _, b in ipairs(itemButtons) do
+            b:Hide()
+        end
+        for i, val in ipairs(opts) do
+            local b = itemButtons[i]
+            if not b then
+                b = Theme.CreateButton(popup, "dropdownItem", fonts.body, nil)
+                b:SetHeight(itemH)
+                itemButtons[i] = b
+            end
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", popup, "TOPLEFT", pad, -(pad + (i - 1) * itemH))
+            b:SetWidth(278 - pad * 2)
+            b.label:SetJustifyH("LEFT")
+            b.label:ClearAllPoints()
+            b.label:SetPoint("LEFT", b, "LEFT", 8, 0)
+            b.label:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+            b:SetStyle(val == cur and "dropdownItemActive" or "dropdownItem")
+            b:SetLabel(getLabel(val))
+            b:SetScript("OnClick", function()
+                CloseActivePopup()
+                setValue(val)
+                OptionsPanel.Refresh()
+            end)
+            b:Show()
+        end
+        popup:SetHeight(pad * 2 + #opts * itemH)
+    end
+
+    mainBtn:SetScript("OnClick", function()
+        if activePopup == popup then
+            CloseActivePopup()
+            return
+        end
+        StopKeyCapture()
+        CloseActivePopup()
+        PopulatePopup()
+        activePopup = popup
+        popup:Show()
+    end)
+
+    refreshers[#refreshers + 1] = function()
+        mainBtn:SetLabel(getLabel(getValue()) .. "  v")
+    end
+
+    return y - 32
+end
+
 local function CreateSlider(parent, label, minVal, maxVal, step, fmt, getFunc, setFunc, x, y, width)
     local Theme = ns.Theme
     local title = parent:CreateFontString(nil, "OVERLAY")
@@ -179,8 +368,8 @@ local function CreateSlider(parent, label, minVal, maxVal, step, fmt, getFunc, s
     title:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
 
     local slider = CreateFrame("Slider", nil, parent, "OptionsSliderTemplate")
-    slider:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y - 16)
-    slider:SetWidth(width or 180)
+    slider:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y - 18)
+    slider:SetWidth(width or 210)
     slider:SetMinMaxValues(minVal, maxVal)
     slider:SetValueStep(step)
     if slider.SetObeyStepOnDrag then
@@ -209,7 +398,7 @@ local function CreateSlider(parent, label, minVal, maxVal, step, fmt, getFunc, s
         updating = false
     end
 
-    return y - 46
+    return y - 50
 end
 
 local function CreateEditBox(parent, label, getFunc, setFunc, x, y, width)
@@ -221,7 +410,7 @@ local function CreateEditBox(parent, label, getFunc, setFunc, x, y, width)
     fs:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
 
     local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-    box:SetSize(width or 320, 24)
+    box:SetSize(width or 380, 24)
     box:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y - 16)
     box:SetAutoFocus(false)
     box:SetFontObject(Theme.Fonts().body)
@@ -230,7 +419,14 @@ local function CreateEditBox(parent, label, getFunc, setFunc, x, y, width)
     Theme.ApplyBackdrop(box, Theme.C.bgCard, Theme.C.borderWindow, 1)
 
     local function Commit(self)
-        setFunc(self:GetText() or "")
+        local raw = self:GetText() or ""
+        local trimmed = raw:gsub("^%s+", ""):gsub("%s+$", "")
+        if trimmed == "" then
+            setFunc("")
+            ns.Print(ns.L.MSG_TPL_EMPTY_RESTORED)
+        else
+            setFunc(raw)
+        end
         OptionsPanel.Refresh()
         ns.ActionBar.Refresh()
     end
@@ -263,9 +459,26 @@ local function CreateEditBox(parent, label, getFunc, setFunc, x, y, width)
     return y - 48
 end
 
+local function TemplatesMatch(preset)
+    if not ns.db or not preset then
+        return false
+    end
+    return ns.db.templateInc == preset.inc
+        and ns.db.templateBig == preset.big
+        and ns.db.templateClear == preset.clear
+        and ns.db.templateHelp == preset.help
+        and ns.db.templateHelpBig == preset.helpBig
+end
+
 function OptionsPanel.Refresh()
     for _, fn in ipairs(refreshers) do
         fn()
+    end
+end
+
+function OptionsPanel.RefreshIfShown()
+    if panel and panel:IsShown() then
+        OptionsPanel.Refresh()
     end
 end
 
@@ -285,6 +498,7 @@ function OptionsPanel.Create()
     end)
     panel:SetScript("OnHide", function()
         StopKeyCapture()
+        CloseActivePopup()
     end)
 
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
@@ -292,8 +506,14 @@ function OptionsPanel.Create()
     scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -24, 4)
 
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(560, 760)
+    content:SetSize(560, 860)
     scroll:SetScrollChild(content)
+
+    scroll:SetScript("OnSizeChanged", function(_, width)
+        if width and width > 0 then
+            content:SetWidth(math.max(520, width - 4))
+        end
+    end)
 
     -- Logo & Title
     local logo = content:CreateTexture(nil, "ARTWORK")
@@ -312,8 +532,28 @@ function OptionsPanel.Create()
     subtitle:SetText(L.ADDON_SUBTITLE)
     subtitle:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
 
+    -- Combat warning banner (visible only during InCombatLockdown)
+    local combatBanner = CreateFrame("Frame", nil, content, "BackdropTemplate")
+    combatBanner:SetHeight(24)
+    combatBanner:SetPoint("TOPLEFT", content, "TOPLEFT", 16, -50)
+    combatBanner:SetPoint("TOPRIGHT", content, "TOPRIGHT", -24, -50)
+    Theme.ApplyBackdrop(combatBanner, Theme.C.dangerBg, Theme.C.dangerBorder, 1)
+    combatBanner.text = combatBanner:CreateFontString(nil, "OVERLAY")
+    combatBanner.text:SetFontObject(fonts.small)
+    combatBanner.text:SetPoint("LEFT", combatBanner, "LEFT", 8, 0)
+    combatBanner.text:SetPoint("RIGHT", combatBanner, "RIGHT", -8, 0)
+    combatBanner.text:SetJustifyH("LEFT")
+    combatBanner.text:SetTextColor(Theme.UnpackRGBA(Theme.C.dangerText))
+    combatBanner.text:SetText(L.OPT_COMBAT_NOTICE)
+    combatBanner:Hide()
+
+    refreshers[#refreshers + 1] = function()
+        local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
+        combatBanner:SetShown(inCombat)
+    end
+
     -- Section 1: General & Action Bar
-    local y = CreateSectionHeader(content, L.OPT_SECTION_GENERAL, -56)
+    local y = CreateSectionHeader(content, L.OPT_SECTION_GENERAL, -82)
     y = CreateCheckbox(content, L.OPT_ONLY_IN_BG,
         function() return ns.db.onlyInBG end,
         function(v) ns.db.onlyInBG = v end, 16, y)
@@ -335,91 +575,61 @@ function OptionsPanel.Create()
 
     y = y - 6
 
-    -- Output channel cycle selector
-    local chLbl = content:CreateFontString(nil, "OVERLAY")
-    chLbl:SetFontObject(fonts.body)
-    chLbl:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y - 4)
-    chLbl:SetWidth(214)
-    chLbl:SetJustifyH("LEFT")
-    chLbl:SetText(L.OPT_CHANNEL .. ":")
-    chLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+    -- Output channel selector (< [Current v] >) - refreshes secure action bar macros immediately
+    y = CreateSelectorRow(content, L.OPT_CHANNEL,
+        function() return CHANNEL_ORDER end,
+        function() return ns.db.channel or "AUTO" end,
+        function(val)
+            ns.db.channel = val
+            ns.ActionBar.Refresh()
+        end,
+        GetChannelLabel,
+        y)
 
-    local chBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
-        local cur = ns.db.channel or "AUTO"
-        local nextIdx = 1
-        for i, v in ipairs(CHANNEL_ORDER) do
-            if v == cur then
-                nextIdx = (i % #CHANNEL_ORDER) + 1
-                break
-            end
-        end
-        ns.db.channel = CHANNEL_ORDER[nextIdx]
-        OptionsPanel.Refresh()
-    end)
-    chBtn:SetSize(250, 24)
-    chBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 240, y)
-    refreshers[#refreshers + 1] = function()
-        chBtn:SetLabel(GetChannelLabel(ns.db.channel or "AUTO"))
-    end
-    y = y - 32
+    -- Preview BG selector (< [Current v] >)
+    y = CreateSelectorRow(content, L.OPT_PREVIEW_BG,
+        function() return ns.Battlegrounds.ORDER end,
+        function() return ns.db.previewBG or "AB" end,
+        function(val)
+            ns.db.previewBG = val
+            ns.Locator.ClearManualOverride()
+            ns.ActionBar.Refresh()
+        end,
+        function(id)
+            local bg = ns.Battlegrounds.GetById(id)
+            return bg and (bg.name .. " (" .. bg.short .. ")") or id
+        end,
+        y)
 
-    -- Preview BG cycle selector
-    local bgLbl = content:CreateFontString(nil, "OVERLAY")
-    bgLbl:SetFontObject(fonts.body)
-    bgLbl:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y - 4)
-    bgLbl:SetWidth(214)
-    bgLbl:SetJustifyH("LEFT")
-    bgLbl:SetText(L.OPT_PREVIEW_BG .. ":")
-    bgLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+    y = y - 8
 
-    local bgBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
-        local order = ns.Battlegrounds.ORDER
-        local cur = ns.db.previewBG or "AB"
-        local nextIdx = 1
-        for i, id in ipairs(order) do
-            if id == cur then
-                nextIdx = (i % #order) + 1
-                break
-            end
-        end
-        ns.db.previewBG = order[nextIdx]
-        ns.Locator.ClearManualOverride()
-        OptionsPanel.Refresh()
-        ns.ActionBar.Refresh()
-    end)
-    bgBtn:SetSize(250, 24)
-    bgBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 240, y)
-    refreshers[#refreshers + 1] = function()
-        local bg = ns.Battlegrounds.GetById(ns.db.previewBG or "AB")
-        bgBtn:SetLabel(bg and (bg.name .. " (" .. bg.short .. ")") or "Arathi Basin (AB)")
-    end
-    y = y - 36
-
-    -- Sliders row
+    -- Sliders in spacious 2-column grid
     CreateSlider(content, L.OPT_SCALE, 0.75, 1.50, 0.05, "%.2f",
         function() return ns.db.scale end,
-        function(v) ns.db.scale = v end, 18, y, 155)
-    CreateSlider(content, L.OPT_ALPHA, 0.35, 1.00, 0.05, "%.2f",
+        function(v) ns.db.scale = v end, 18, y, 210)
+    y = CreateSlider(content, L.OPT_ALPHA, 0.35, 1.00, 0.05, "%.2f",
         function() return ns.db.alpha end,
-        function(v) ns.db.alpha = v end, 198, y, 155)
+        function(v) ns.db.alpha = v end, 258, y, 210)
     y = CreateSlider(content, L.OPT_COOLDOWN, 0.0, 5.0, 0.5, "%.1fs",
         function() return ns.db.cooldown end,
-        function(v) ns.db.cooldown = v end, 378, y, 155)
+        function(v) ns.db.cooldown = v end, 18, y, 210)
 
-    -- Reset position & test buttons
+    -- Reset position & safe local preview button
     local resetPosBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+        CloseActivePopup()
         ns.db.pos = nil
         ns.ActionBar.ApplyPosition()
         ns.Print(L.MSG_POS_RESET)
     end)
-    resetPosBtn:SetSize(160, 24)
+    resetPosBtn:SetSize(165, 24)
     resetPosBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
     resetPosBtn:SetLabel(L.OPT_RESET_POS)
 
     local testBtn = Theme.CreateButton(content, "primary", fonts.body, function()
-        ns.Announcer.Send("inc", 3)
+        CloseActivePopup()
+        ns.Print(string.format(L.MSG_SENT_PREVIEW, ns.Announcer.GetPreviewMessage("inc", 3)))
     end)
-    testBtn:SetSize(150, 24)
+    testBtn:SetSize(165, 24)
     testBtn:SetPoint("LEFT", resetPosBtn, "RIGHT", 10, 0)
     testBtn:SetLabel(L.OPT_TEST_MSG)
 
@@ -427,64 +637,87 @@ function OptionsPanel.Create()
 
     -- Section 2: Message Templates
     y = CreateSectionHeader(content, L.OPT_SECTION_TEMPLATES, y)
+
+    local tplHint = content:CreateFontString(nil, "OVERLAY")
+    tplHint:SetFontObject(fonts.small)
+    tplHint:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
+    tplHint:SetPoint("TOPRIGHT", content, "TOPRIGHT", -24, y)
+    tplHint:SetJustifyH("LEFT")
+    tplHint:SetText(L.OPT_TPL_HINT)
+    tplHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    y = y - 22
+
     y = CreateEditBox(content, L.OPT_TPL_INC,
         function() return ns.db.templateInc end,
-        function(v) ns.db.templateInc = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.inc end, 18, y, 360)
+        function(v) ns.db.templateInc = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.inc end, 18, y, 420)
     y = CreateEditBox(content, L.OPT_TPL_BIG,
         function() return ns.db.templateBig end,
-        function(v) ns.db.templateBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.big end, 18, y, 360)
+        function(v) ns.db.templateBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.big end, 18, y, 420)
     y = CreateEditBox(content, L.OPT_TPL_CLEAR,
         function() return ns.db.templateClear end,
-        function(v) ns.db.templateClear = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.clear end, 18, y, 360)
+        function(v) ns.db.templateClear = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.clear end, 18, y, 420)
     y = CreateEditBox(content, L.OPT_TPL_HELP,
         function() return ns.db.templateHelp end,
-        function(v) ns.db.templateHelp = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.help end, 18, y, 360)
+        function(v) ns.db.templateHelp = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.help end, 18, y, 420)
     y = CreateEditBox(content, L.OPT_TPL_HELP_BIG,
         function() return ns.db.templateHelpBig end,
-        function(v) ns.db.templateHelpBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.helpBig end, 18, y, 360)
+        function(v) ns.db.templateHelpBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.helpBig end, 18, y, 420)
 
     local presetFullBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+        CloseActivePopup()
         ns.db.templateInc = ns.Announcer.DEFAULT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.DEFAULT_TEMPLATES.big
         ns.db.templateClear = ns.Announcer.DEFAULT_TEMPLATES.clear
         ns.db.templateHelp = ns.Announcer.DEFAULT_TEMPLATES.help
         ns.db.templateHelpBig = ns.Announcer.DEFAULT_TEMPLATES.helpBig
         OptionsPanel.Refresh()
+        ns.ActionBar.Refresh()
     end)
     presetFullBtn:SetSize(110, 24)
     presetFullBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
     presetFullBtn:SetLabel(L.OPT_PRESET_FULL)
 
     local presetShortBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+        CloseActivePopup()
         ns.db.templateInc = ns.Announcer.SHORT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.SHORT_TEMPLATES.big
         ns.db.templateClear = ns.Announcer.SHORT_TEMPLATES.clear
         ns.db.templateHelp = ns.Announcer.SHORT_TEMPLATES.help
         ns.db.templateHelpBig = ns.Announcer.SHORT_TEMPLATES.helpBig
         OptionsPanel.Refresh()
+        ns.ActionBar.Refresh()
     end)
     presetShortBtn:SetSize(110, 24)
     presetShortBtn:SetPoint("LEFT", presetFullBtn, "RIGHT", 8, 0)
     presetShortBtn:SetLabel(L.OPT_PRESET_SHORT)
 
     local resetTplBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+        CloseActivePopup()
         ns.db.templateInc = ns.Announcer.DEFAULT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.DEFAULT_TEMPLATES.big
         ns.db.templateClear = ns.Announcer.DEFAULT_TEMPLATES.clear
         ns.db.templateHelp = ns.Announcer.DEFAULT_TEMPLATES.help
         ns.db.templateHelpBig = ns.Announcer.DEFAULT_TEMPLATES.helpBig
         OptionsPanel.Refresh()
+        ns.ActionBar.Refresh()
         ns.Print(L.MSG_TPL_RESET)
     end)
-    resetTplBtn:SetSize(150, 24)
+    resetTplBtn:SetSize(160, 24)
     resetTplBtn:SetPoint("LEFT", presetShortBtn, "RIGHT", 8, 0)
     resetTplBtn:SetLabel(L.OPT_RESET_TPL)
+
+    refreshers[#refreshers + 1] = function()
+        presetFullBtn:SetStyle(TemplatesMatch(ns.Announcer.DEFAULT_TEMPLATES) and "primary" or "secondary")
+        presetShortBtn:SetStyle(TemplatesMatch(ns.Announcer.SHORT_TEMPLATES) and "primary" or "secondary")
+    end
 
     y = y - 34
 
     local previewText = content:CreateFontString(nil, "OVERLAY")
     previewText:SetFontObject(fonts.body)
     previewText:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
+    previewText:SetPoint("TOPRIGHT", content, "TOPRIGHT", -24, y)
+    previewText:SetJustifyH("LEFT")
     previewText:SetTextColor(Theme.UnpackRGBA(Theme.C.goldText))
     refreshers[#refreshers + 1] = function()
         local p1 = ns.Announcer.GetPreviewMessage("inc", 3)
@@ -496,7 +729,7 @@ function OptionsPanel.Create()
 
     y = y - 40
 
-    -- Section 3: Keybindings
+    -- Section 3: Keybindings (all 8 actions from Bindings.xml, keyboard + mouse + wheel)
     y = CreateSectionHeader(content, L.OPT_SECTION_KEYS, y)
     local keyHint = content:CreateFontString(nil, "OVERLAY")
     keyHint:SetFontObject(fonts.small)
@@ -516,12 +749,13 @@ function OptionsPanel.Create()
             if button == "RightButton" then
                 StopKeyCapture()
                 ApplyBinding(self._bindingId, nil)
-            else
+            elseif button == "LeftButton" then
                 StartKeyCapture(self)
             end
         end)
+        bindBtn._defaultOnMouseDown = bindBtn:GetScript("OnMouseDown")
         bindBtn._bindingId = spec.id
-        bindBtn:SetSize(160, 22)
+        bindBtn:SetSize(180, 22)
         bindBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 260, y)
         bindBtn:SetLabel(FormatBindingKey(spec.id))
 
@@ -534,8 +768,10 @@ function OptionsPanel.Create()
         y = y - 26
     end
 
-    y = y - 8
+    y = y - 10
     local openKeysBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
+        CloseActivePopup()
+        StopKeyCapture()
         if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
             Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
         elseif KeyBindingFrame_LoadUI then

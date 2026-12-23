@@ -173,12 +173,15 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         ns.OptionsPanel.Create()
         ns.ActionBar.Create()
 
-        SLASH_SENTINELWARHORN1 = "/sw"
-        SLASH_SENTINELWARHORN2 = "/warhorn"
+        SLASH_SENTINELWARHORN1 = "/warhorn"
+        SLASH_SENTINELWARHORN2 = "/sw"
         SlashCmdList.SENTINELWARHORN = HandleSlash
     elseif event == "PLAYER_REGEN_DISABLED" then
         if ns.ActionBar and ns.ActionBar.SetCombatState then
             ns.ActionBar.SetCombatState(true)
+        end
+        if ns.OptionsPanel and ns.OptionsPanel.RefreshIfShown then
+            ns.OptionsPanel.RefreshIfShown()
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
         if ns.ActionBar and ns.ActionBar.SetCombatState then
@@ -189,6 +192,9 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         end
         if ns.ActionBar and ns.ActionBar.Refresh then
             ns.ActionBar.Refresh()
+        end
+        if ns.OptionsPanel and ns.OptionsPanel.RefreshIfShown then
+            ns.OptionsPanel.RefreshIfShown()
         end
     elseif event == "PLAYER_ENTERING_WORLD"
         or event == "ZONE_CHANGED"
