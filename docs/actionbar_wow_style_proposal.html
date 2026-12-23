@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinel Warhorn - Propuesta de Action Bar estilo WoW</title>
+  <style>
+    :root {
+      --accent: #2CB8C9;
+      --accent-rgb: 44, 184, 201;
+      --accent-dark: #0e252b;
+      --accent-border: #1e737f;
+      --accent-soft: #7ee3ee;
+      --bg-page: #0c1117;
+      --bg-panel: rgba(14, 19, 28, 0.92);
+      --border-panel: #253042;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --gold: #ffd100;
+      --gold-dim: #8a6d29;
+      --crimson: #e11d48;
+      --font: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: var(--font);
+      color: var(--text-main);
+      background: var(--bg-page);
+      user-select: none;
+    }
+
+    /* Simulated WoW terrain backdrops to test readability */
+    .stage {
+      min-height: 100vh;
+      padding: 20px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: center;
+      background:
+        radial-gradient(ellipse at 50% 28%, rgba(84, 110, 62, 0.32), transparent 62%),
+        radial-gradient(ellipse at 82% 18%, rgba(44, 184, 201, 0.10), transparent 48%),
+        linear-gradient(180deg, #1d261f 0%, #101613 58%, #090c0b 100%);
+      transition: background 0.25s ease;
+    }
+    .stage.bg-wsg {
+      background:
+        radial-gradient(ellipse at 25% 30%, rgba(46, 98, 86, 0.34), transparent 60%),
+        radial-gradient(ellipse at 75% 70%, rgba(112, 62, 44, 0.26), transparent 60%),
+        linear-gradient(180deg, #132121 0%, #0d1618 60%, #080c0f 100%);
+    }
+    .stage.bg-av {
+      background:
+        radial-gradient(ellipse at 50% 22%, rgba(186, 208, 228, 0.36), transparent 58%),
+        radial-gradient(ellipse at 20% 78%, rgba(72, 92, 116, 0.32), transparent 56%),
+        linear-gradient(180deg, #2b3646 0%, #17202c 60%, #0c1118 100%);
+    }
+    .stage.bg-org {
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(168, 84, 42, 0.32), transparent 60%),
+        radial-gradient(ellipse at 20% 20%, rgba(124, 52, 24, 0.24), transparent 52%),
+        linear-gradient(180deg, #2e1911 0%, #1b110c 60%, #0d0806 100%);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding-bottom: 12px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+    }
+    .header p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* Control bar */
+    .controls {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      align-items: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-right: 2px;
+    }
+
+    .swatch-auto {
+      height: 24px;
+      padding: 0 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 3px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .swatch-auto.active {
+      border-color: #fff;
+      background: rgba(44, 184, 201, 0.22);
+      color: #7ee3ee;
+      box-shadow: 0 0 0 1px rgba(44, 184, 201, 0.55);
+    }
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 2px;
+      border: 1px solid rgba(0,0,0,0.6);
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active {
+      border: 2px solid #fff;
+      box-shadow: 0 0 8px rgba(255,255,255,0.45);
+    }
+
+    .pill-btn {
+      height: 24px;
+      padding: 0 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 3px;
+      border: 1px solid #2b384d;
+      background: #131b28;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+    .pill-btn:hover { background: #1c273a; border-color: #425675; color: #fff; }
+    .pill-btn.active {
+      background: var(--accent-dark);
+      border-color: var(--accent);
+      color: var(--accent-soft);
+    }
+
+    /* Comparison cards */
+    .card {
+      background: rgba(11, 16, 24, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      backdrop-filter: blur(2px);
+    }
+    .card.recommended {
+      border-color: rgba(var(--accent-rgb), 0.52);
+      box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.16), 0 12px 32px rgba(0,0,0,0.38);
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge-rec {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(var(--accent-rgb), 0.18);
+      border: 1px solid rgba(var(--accent-rgb), 0.55);
+      color: var(--accent-soft);
+    }
+    .badge-cur {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(148,163,184,0.12);
+      border: 1px solid rgba(148,163,184,0.28);
+      color: #cbd5e1;
+    }
+    .card-desc {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      margin: 0;
+      line-height: 1.45;
+    }
+    .preview-row {
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      border-radius: 6px;
+      border: 1px dashed rgba(255,255,255,0.08);
+      background: rgba(0,0,0,0.14);
+      position: relative;
+    }
+    .pros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .pros span::before {
+      content: "• ";
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* =====================================================================
+     * SHARED BAR HELPERS
+     * ===================================================================== */
+    .bar {
+      display: inline-flex;
+      align-items: center;
+      position: relative;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .grip {
+      width: 12px;
+      height: 28px;
+      display: grid;
+      grid-template-columns: repeat(2, 2px);
+      grid-template-rows: repeat(3, 2px);
+      gap: 3px 2px;
+      align-content: center;
+      justify-content: center;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+    .grip i {
+      width: 2px; height: 2px;
+      background: #64748b;
+      display: block;
+    }
+    .bar.locked .grip i { background: #f3c969; }
+
+    .actions {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      margin: 0; padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-family: var(--font);
+      position: relative;
+      overflow: hidden;
+      outline: none;
+    }
+    .btn:active .lbl { transform: translate(1px, 1px); }
+    .lbl {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+      font-weight: 700;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 0 1px 2px rgba(0,0,0,0.85);
+    }
+    .hk {
+      position: absolute;
+      top: 2px; right: 3px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: rgba(241, 245, 249, 0.85);
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+      z-index: 3;
+      pointer-events: none;
+      line-height: 1;
+    }
+    .hide-hk .hk { display: none; }
+
+    /* Cooldown overlay */
+    .cd-sweep {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      pointer-events: none;
+      z-index: 5;
+      display: none;
+    }
+    .cd-sweep .cd-line {
+      position: absolute;
+      left: 0; bottom: 0;
+      height: 2px;
+      width: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+    }
+    .bar.cooling .cd-sweep { display: block; }
+    .bar.cooling .actions > .btn { opacity: 0.65; }
+
+    .enemy-input {
+      height: 30px;
+      width: 56px;
+      text-align: center;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      outline: none;
+    }
+
+    /* =====================================================================
+     * 0) CURRENT FLAT JINY BAR
+     * ===================================================================== */
+    .bar-current {
+      height: 38px;
+      padding: 0 6px;
+      gap: 7px;
+      background: rgba(11, 15, 23, 0.94);
+      border: 1px solid #242f42;
+      border-radius: 0;
+    }
+    .bar-current.in-combat { border-color: #9f1239; }
+    .bar-current .zone-badge {
+      height: 28px;
+      padding: 0 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(19, 25, 36, 0.92);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 11px; font-weight: 700;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    }
+    .bar-current.in-combat .zone-badge { border-color: #9f1239; color: #fda4af; }
+    .bar-current .sep { width: 1px; height: 22px; background: #3b475e; }
+    .bar-current .actions { gap: 7px; }
+    .bar-current .btn { height: 28px; border-radius: 0; font-size: 12px; border: 1px solid #263146; }
+    .bar-current .btn-n { width: 30px; }
+    .bar-current .btn-big { width: 34px; }
+    .bar-current .btn-clear { width: 42px; font-size: 10px; }
+    .bar-current .btn-send { width: 46px; font-size: 10px; }
+    .bar-current .c1 { background: #10202b; border-color: #1e4d6b; color: #7dd3fc; }
+    .bar-current .c2 { background: #261c0a; border-color: #6b4f14; color: #fcd34d; }
+    .bar-current .c3 { background: #2b150c; border-color: #7c3a16; color: #fdba74; }
+    .bar-current .cb { background: #361119; border-color: #9f1239; color: #fda4af; }
+    .bar-current .cs { background: #0f251f; border-color: #1f5e4b; color: #6ee7b7; }
+    .bar-current .csend { background: var(--accent-dark); border-color: var(--accent-border); color: var(--accent); }
+    .bar-current .enemy-input {
+      height: 28px; width: 58px;
+      background: #131924; border: 1px solid #242f42;
+    }
+
+    /* =====================================================================
+     * A) WOW NATIVE ACTION BAR + SUBTLE ACCENT (RECOMMENDED)
+     * Authentic Blizzard dark beveled frame + recessed slots + glossy shine
+     * ===================================================================== */
+    .bar-wow-a {
+      height: 46px;
+      padding: 0 7px;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(22, 24, 29, 0.94) 0%, rgba(10, 12, 16, 0.96) 100%);
+      border: 1px solid #4c4a43;
+      border-radius: 3px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+        0 0 0 1px #050608,
+        0 6px 16px rgba(0, 0, 0, 0.62);
+    }
+    .bar-wow-a.in-combat {
+      border-color: #b91c3c;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 110, 130, 0.25),
+        0 0 0 1px #1f060c,
+        0 0 14px rgba(225, 29, 72, 0.35),
+        0 6px 16px rgba(0, 0, 0, 0.65);
+    }
+    .bar-wow-a .zone-badge {
+      height: 32px;
+      min-width: 48px;
+      padding: 0 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 2px;
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.18) 0%, rgba(10, 14, 20, 0.96) 100%);
+      border: 1px solid var(--accent-border);
+      box-shadow:
+        inset 0 1px 0 rgba(var(--accent-rgb), 0.35),
+        inset 0 0 10px rgba(var(--accent-rgb), 0.10),
+        0 0 0 1px rgba(0,0,0,0.75);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    }
+    .bar-wow-a.in-combat .zone-badge {
+      background: linear-gradient(180deg, rgba(190, 18, 60, 0.28) 0%, rgba(24, 8, 12, 0.96) 100%);
+      border-color: #be123c;
+      box-shadow: inset 0 1px 0 rgba(255, 160, 175, 0.35), 0 0 0 1px rgba(0,0,0,0.8);
+      color: #fda4af;
+    }
+    .bar-wow-a .sep {
+      width: 2px; height: 26px;
+      background: linear-gradient(180deg, transparent, rgba(255,255,255,0.16), transparent);
+      border-right: 1px solid rgba(0,0,0,0.7);
+      margin: 0 1px;
+    }
+    .bar-wow-a .actions { gap: 5px; }
+    .wow-slot {
+      height: 32px;
+      border-radius: 2px;
+      border: 1px solid #3c3d42;
+      background: linear-gradient(180deg, #1b1e24 0%, #0b0d11 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.72),
+        0 0 0 1px #050608;
+      transition: transform 0.06s ease, border-color 0.1s ease, filter 0.1s ease;
+    }
+    /* Iconic WoW glossy specular upper highlight */
+    .wow-slot::before {
+      content: "";
+      position: absolute;
+      left: 1px; right: 1px; top: 1px; height: 46%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .wow-slot:hover {
+      border-color: var(--accent);
+      box-shadow:
+        inset 0 0 0 1px rgba(var(--accent-rgb), 0.35),
+        inset 0 1px 0 rgba(255,255,255,0.28),
+        0 0 6px rgba(var(--accent-rgb), 0.38),
+        0 0 0 1px #050608;
+      filter: brightness(1.12);
+    }
+    .bar-wow-a .btn-n { width: 32px; font-size: 13px; }
+    .bar-wow-a .btn-big { width: 34px; font-size: 14px; }
+    .bar-wow-a .btn-clear { width: 46px; font-size: 10px; }
+    .bar-wow-a .btn-send { width: 50px; font-size: 10px; }
+
+    /* Subtle WoW slot semantic tints */
+    .bar-wow-a .c1 { color: #7dd3fc; border-color: #2f556e; background: linear-gradient(180deg, #132836 0%, #09131a 100%); }
+    .bar-wow-a .c2 { color: #fcd34d; border-color: #6b5422; background: linear-gradient(180deg, #2b210e 0%, #120d06 100%); }
+    .bar-wow-a .c3 { color: #fdba74; border-color: #7a4220; background: linear-gradient(180deg, #2e190d 0%, #140b06 100%); }
+    .bar-wow-a .cb { color: #fda4af; border-color: #88233a; background: linear-gradient(180deg, #34111a 0%, #16070b 100%); }
+    .bar-wow-a .cs { color: #6ee7b7; border-color: #23614d; background: linear-gradient(180deg, #102a22 0%, #071310 100%); }
+    .bar-wow-a .csend {
+      color: var(--accent-soft);
+      border-color: var(--accent-border);
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.30) 0%, #091418 100%);
+    }
+    .bar-wow-a .enemy-input {
+      height: 32px; width: 56px; border-radius: 2px;
+      background: #080a0e;
+      border: 1px solid #3c3d42;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.85), 0 0 0 1px #050608;
+    }
+    .bar-wow-a .enemy-input:focus { border-color: var(--accent); }
+
+    /* =====================================================================
+     * B) WOW ACTION BAR + FULL THEME-COLORED OUTER FRAME
+     * Strong addon identity: theme accent colors the outer trim & glow
+     * ===================================================================== */
+    .bar-wow-b {
+      height: 46px;
+      padding: 0 7px;
+      gap: 6px;
+      background:
+        linear-gradient(180deg, rgba(var(--accent-rgb), 0.14) 0%, rgba(11, 14, 20, 0.96) 52%, rgba(7, 9, 13, 0.98) 100%);
+      border: 1px solid var(--accent-border);
+      border-radius: 3px;
+      box-shadow:
+        inset 0 1px 0 rgba(var(--accent-rgb), 0.42),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.72),
+        0 0 0 1px #050608,
+        0 0 14px rgba(var(--accent-rgb), 0.22),
+        0 6px 16px rgba(0, 0, 0, 0.6);
+    }
+    .bar-wow-b.in-combat {
+      border-color: #e11d48;
+      background: linear-gradient(180deg, rgba(225, 29, 72, 0.22) 0%, rgba(18, 9, 12, 0.96) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 130, 150, 0.35), 0 0 16px rgba(225, 29, 72, 0.40), 0 0 0 1px #080204;
+    }
+    .bar-wow-b .zone-badge {
+      height: 32px;
+      min-width: 48px;
+      padding: 0 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 2px;
+      background: rgba(8, 11, 16, 0.85);
+      border: 1px solid rgba(var(--accent-rgb), 0.55);
+      color: var(--accent-soft);
+      font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    }
+    .bar-wow-b.in-combat .zone-badge { border-color: #e11d48; color: #fda4af; }
+    .bar-wow-b .sep { width: 1px; height: 24px; background: rgba(var(--accent-rgb), 0.35); margin: 0 1px; }
+    .bar-wow-b .actions { gap: 5px; }
+    .bar-wow-b .btn-n { width: 32px; font-size: 13px; }
+    .bar-wow-b .btn-big { width: 34px; font-size: 14px; }
+    .bar-wow-b .btn-clear { width: 46px; font-size: 10px; }
+    .bar-wow-b .btn-send { width: 50px; font-size: 10px; }
+    .bar-wow-b .c1 { color: #bae6fd; border-color: #2c6b94; background: linear-gradient(180deg, #163346 0%, #0b1924 100%); }
+    .bar-wow-b .c2 { color: #fde68a; border-color: #96701f; background: linear-gradient(180deg, #34260e 0%, #171005 100%); }
+    .bar-wow-b .c3 { color: #fed7aa; border-color: #9e4e20; background: linear-gradient(180deg, #381e0e 0%, #190c06 100%); }
+    .bar-wow-b .cb { color: #ffe4e6; border-color: #b42346; background: linear-gradient(180deg, #3f1320 0%, #1b080e 100%); }
+    .bar-wow-b .cs { color: #a7f3d0; border-color: #2b8064; background: linear-gradient(180deg, #13362b 0%, #081813 100%); }
+    .bar-wow-b .csend {
+      color: #fff;
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.42) 0%, rgba(var(--accent-rgb), 0.14) 100%);
+    }
+    .bar-wow-b .enemy-input {
+      height: 32px; width: 56px; border-radius: 2px;
+      background: #080b10;
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.85);
+    }
+
+    /* =====================================================================
+     * C) COMPACT WOW CLASSIC GOLD-TRIM + PURE DARK SLOTS
+     * Classic WoW Blizzard steel/gold frame, ultra-clean low saturation
+     * ===================================================================== */
+    .bar-wow-c {
+      height: 44px;
+      padding: 0 7px;
+      gap: 6px;
+      background: #0b0d10;
+      border: 2px solid #59554d;
+      border-radius: 4px;
+      box-shadow:
+        inset 0 0 0 1px #1d1c19,
+        0 0 0 1px #040507,
+        0 5px 14px rgba(0,0,0,0.72);
+    }
+    .bar-wow-c.in-combat {
+      border-color: #b3263d;
+      box-shadow: inset 0 0 0 1px #3b0d16, 0 0 12px rgba(225, 29, 72, 0.35), 0 5px 14px rgba(0,0,0,0.75);
+    }
+    .bar-wow-c .zone-badge {
+      height: 30px;
+      min-width: 48px;
+      padding: 0 9px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 2px;
+      background: #14181f;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 11px; font-weight: 800;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    }
+    .bar-wow-c.in-combat .zone-badge { border-color: #e11d48; color: #fda4af; }
+    .bar-wow-c .sep { width: 1px; height: 24px; background: #3b3934; margin: 0 1px; }
+    .bar-wow-c .actions { gap: 4px; }
+    .bar-wow-c .wow-slot {
+      height: 30px;
+      background: linear-gradient(180deg, #21242b 0%, #0e1014 100%);
+      border: 1px solid #4d4b46;
+      border-radius: 2px;
+    }
+    .bar-wow-c .btn-n { width: 30px; font-size: 13px; }
+    .bar-wow-c .btn-big { width: 32px; font-size: 14px; }
+    .bar-wow-c .btn-clear { width: 44px; font-size: 10px; }
+    .bar-wow-c .btn-send { width: 48px; font-size: 10px; }
+    .bar-wow-c .c1 { color: #7dd3fc; }
+    .bar-wow-c .c2 { color: #fcd34d; }
+    .bar-wow-c .c3 { color: #fdba74; }
+    .bar-wow-c .cb { color: #fda4af; }
+    .bar-wow-c .cs { color: #6ee7b7; }
+    .bar-wow-c .csend { color: var(--accent); border-color: var(--accent-border); }
+    .bar-wow-c .enemy-input {
+      height: 30px; width: 54px; border-radius: 2px;
+      background: #07080a;
+      border: 1px solid #4d4b46;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.85);
+    }
+
+    .card.client-match {
+      border-color: rgba(var(--accent-rgb), 0.65);
+      box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.22), 0 14px 36px rgba(0,0,0,0.45);
+    }
+
+    /* =====================================================================
+     * D) WOW FOREVER CLIENT MATCH (matches user's actual action bar screenshot)
+     * Rounded 4px silver-bronze beveled slots, tight 3px gap, crisp inset
+     * dark backing (optional outer frame toggleable)
+     * ===================================================================== */
+    .bar-wow-d {
+      height: 46px;
+      padding: 4px 6px;
+      gap: 5px;
+      background: rgba(14, 13, 12, 0.78);
+      border: 1px solid #6e685d;
+      border-radius: 5px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 248, 232, 0.16),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(0, 0, 0, 0.85),
+        0 6px 16px rgba(0, 0, 0, 0.52);
+    }
+    .bar-wow-d.no-outer {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
+    .bar-wow-d.in-combat {
+      border-color: #c81e45;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 130, 150, 0.22),
+        0 0 0 1px rgba(28, 4, 10, 0.9),
+        0 0 14px rgba(225, 29, 72, 0.38);
+    }
+    .bar-wow-d .grip { width: 10px; }
+    .bar-wow-d .grip i { background: #9c9484; }
+    .bar-wow-d.locked .grip i { background: #f3c969; }
+    .bar-wow-d .zone-badge {
+      height: 36px;
+      min-width: 44px;
+      padding: 0 9px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 4px;
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(12, 16, 22, 0.90) 100%);
+      border: 1px solid var(--accent-border);
+      box-shadow:
+        inset 0 1px 0 rgba(var(--accent-rgb), 0.38),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(0, 0, 0, 0.82);
+      color: var(--accent-soft);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    }
+    .bar-wow-d.in-combat .zone-badge {
+      background: linear-gradient(180deg, rgba(190, 18, 60, 0.36) 0%, rgba(28, 8, 12, 0.92) 100%);
+      border-color: #e11d48;
+      color: #fda4af;
+    }
+    .bar-wow-d .sep {
+      width: 1px; height: 26px;
+      background: rgba(168, 158, 140, 0.28);
+      margin: 0 1px;
+    }
+    .bar-wow-d.no-outer .sep { background: transparent; width: 2px; }
+    .bar-wow-d .actions { gap: 3px; }
+    .bar-wow-d .wow-slot {
+      height: 36px;
+      border-radius: 4px;
+      border: 1px solid #8a8376;
+      background: linear-gradient(180deg, rgba(38, 35, 32, 0.88) 0%, rgba(16, 15, 14, 0.92) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 248, 232, 0.24),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(0, 0, 0, 0.88);
+    }
+    .bar-wow-d .wow-slot::before {
+      left: 1px; right: 1px; top: 1px; height: 42%;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.02) 100%);
+    }
+    .bar-wow-d .wow-slot:hover {
+      border-color: var(--accent);
+      box-shadow:
+        inset 0 0 0 1px rgba(var(--accent-rgb), 0.45),
+        0 0 8px rgba(var(--accent-rgb), 0.42),
+        0 0 0 1px rgba(0, 0, 0, 0.9);
+      filter: brightness(1.14);
+    }
+    .bar-wow-d .btn-n { width: 36px; font-size: 14px; }
+    .bar-wow-d .btn-big { width: 36px; font-size: 15px; }
+    .bar-wow-d .btn-clear { width: 46px; font-size: 10.5px; letter-spacing: 0.02em; }
+    .bar-wow-d .btn-send { width: 50px; font-size: 10.5px; }
+    .bar-wow-d .hk { top: 2px; right: 4px; font-size: 9px; }
+
+    .bar-wow-d .c1 { color: #7dd3fc; border-color: #4b7894; background: linear-gradient(180deg, rgba(19, 44, 62, 0.92) 0%, rgba(9, 18, 26, 0.95) 100%); }
+    .bar-wow-d .c2 { color: #fcd34d; border-color: #8f7438; background: linear-gradient(180deg, rgba(46, 36, 15, 0.92) 0%, rgba(19, 14, 7, 0.95) 100%); }
+    .bar-wow-d .c3 { color: #fdba74; border-color: #9c5b34; background: linear-gradient(180deg, rgba(50, 27, 14, 0.92) 0%, rgba(20, 11, 6, 0.95) 100%); }
+    .bar-wow-d .cb { color: #fda4af; border-color: #a6344c; background: linear-gradient(180deg, rgba(58, 19, 29, 0.92) 0%, rgba(24, 8, 13, 0.95) 100%); }
+    .bar-wow-d .cs { color: #6ee7b7; border-color: #367d65; background: linear-gradient(180deg, rgba(16, 44, 36, 0.92) 0%, rgba(7, 20, 16, 0.95) 100%); }
+    .bar-wow-d .csend {
+      color: var(--accent-soft);
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.34) 0%, rgba(10, 18, 22, 0.94) 100%);
+    }
+    .bar-wow-d .enemy-input {
+      height: 36px; width: 56px; border-radius: 4px;
+      background: rgba(10, 10, 9, 0.92);
+      border: 1px solid #8a8376;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.85), 0 0 0 1px rgba(0,0,0,0.88);
+    }
+    .bar-wow-d .enemy-input:focus { border-color: var(--accent); }
+
+    /* Mini simulated client bar below D for context */
+    .client-context {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .mock-wow-bar {
+      display: inline-flex;
+      gap: 3px;
+      opacity: 0.92;
+    }
+    .mock-slot {
+      width: 34px; height: 34px;
+      border-radius: 4px;
+      border: 1px solid #7d776c;
+      background: linear-gradient(180deg, rgba(50,46,42,0.55) 0%, rgba(18,16,15,0.68) 100%);
+      box-shadow: inset 0 1px 0 rgba(255,248,232,0.16), 0 0 0 1px rgba(0,0,0,0.85);
+      display: flex; align-items: flex-start; justify-content: flex-end;
+      padding: 2px 3px;
+      font-size: 8px; font-weight: 700; color: rgba(255,255,255,0.75);
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    }
+
+    /* Toast feedback */
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 14, 22, 0.96);
+      border: 1px solid var(--accent-border);
+      color: #f8fafc;
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 4px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 100;
+    }
+    #toast.show { opacity: 1; }
+    #toast strong { color: #ff7f00; }
+
+    .note-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .note-box b { color: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <div id="stage" class="stage bg-org">
+    <div class="container">
+      <div class="header">
+        <h1>Sentinel Warhorn &mdash; Propuesta de Action Bar estilo WoW</h1>
+        <p>Comparativa interactiva: haz clic en cualquier bot&oacute;n o cambia el color del tema para probarlo sobre distintos fondos.</p>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Tema:</span>
+          <button class="swatch-auto active" data-theme="forever" title="Auto (Forever)">Auto (Forever)</button>
+          <div id="swatches" style="display:flex;gap:5px;align-items:center;"></div>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Modo:</span>
+          <button class="pill-btn active" data-mode="normal">Normal</button>
+          <button class="pill-btn" data-mode="input">Input</button>
+          <button class="pill-btn" data-mode="combat">Combate</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Opciones:</span>
+          <button class="pill-btn" id="btn-lock">Bloquear</button>
+          <button class="pill-btn active" id="btn-hk">Atajos</button>
+          <button class="pill-btn active" id="btn-outer" title="Mostrar u ocultar el cuadro exterior en la opción D">Cuadro exterior</button>
+          <button class="pill-btn" id="btn-cd">Cooldown</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Fondo:</span>
+          <button class="pill-btn" data-bg="ab">AB</button>
+          <button class="pill-btn" data-bg="wsg">WSG</button>
+          <button class="pill-btn" data-bg="av">AV (nieve)</button>
+          <button class="pill-btn active" data-bg="org">Orgrimmar</button>
+        </div>
+      </div>
+
+      <!-- D: Exact match to user's client bars -->
+      <div class="card client-match">
+        <div class="card-head">
+          <div class="card-title">D. Estilo exacto de tus barras en WoW Forever <span class="badge-rec">Ajustada a tu captura</span></div>
+        </div>
+        <p class="card-desc">Slots cuadrados con <b>esquinas redondeadas (4px)</b>, borde fino <b>plata-bronce</b>, separaci&oacute;n compacta (3px) y fondo oscuro trasl&uacute;cido id&eacute;ntico a los huecos vac&iacute;os de tu cliente. Prueba el bot&oacute;n <b>Cuadro exterior</b> arriba para verla con o sin el marco de fondo.</p>
+        <div class="preview-row">
+          <div class="client-context">
+            <div class="bar bar-wow-d" id="bar-client-match" data-bar></div>
+            <div class="mock-wow-bar" title="Referencia de tus slots vacíos del cliente">
+              <div class="mock-slot">1</div>
+              <div class="mock-slot">2</div>
+              <div class="mock-slot">3</div>
+              <div class="mock-slot">4</div>
+              <div class="mock-slot">5</div>
+              <div class="mock-slot">6</div>
+              <div class="mock-slot">7</div>
+              <div class="mock-slot">8</div>
+            </div>
+          </div>
+        </div>
+        <div class="pros">
+          <span>Calca la geometr&iacute;a y borde plata-bronce de tu cliente</span>
+          <span>Mantiene el cuadro y fondo oscuro si activas &ldquo;Cuadro exterior&rdquo;</span>
+          <span>El tema <b>Auto (Forever)</b> / clase ti&ntilde;e el badge, hover, SEND y cooldown</span>
+        </div>
+      </div>
+
+      <!-- 0: Current -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">0. Actual (Plana estilo JINY) <span class="badge-cur">En el juego ahora</span></div>
+        </div>
+        <p class="card-desc">Bordes planos de 1px sin bisel ni brillo superior. Limpia y minimalista, pero menos integrada con el lenguaje visual cl&aacute;sico de las barras de acci&oacute;n de WoW.</p>
+        <div class="preview-row">
+          <div class="bar bar-current" data-bar></div>
+        </div>
+      </div>
+
+      <!-- A: Recommended -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">A. Action Bar WoW + Acento del Tema en Badge y Hover</div>
+        </div>
+        <p class="card-desc">Marco met&aacute;lico oscuro biselado tipo Blizzard, slots con sombra interior y brillo superior sutil (igual que un bot&oacute;n real de WoW). El color <b>Auto (Forever)</b> o de clase se aplica al badge de zona, al borde al pasar el rat&oacute;n, al bot&oacute;n <b>SEND</b> y a la barra de cooldown.</p>
+        <div class="preview-row">
+          <div class="bar bar-wow-a" data-bar></div>
+        </div>
+        <div class="pros">
+          <span>Se siente 100% nativa en WoW</span>
+          <span>Mantiene lectura instant&aacute;nea (azul/amarillo/naranja/rojo/verde)</span>
+          <span>El tema se nota sin recargar la barra</span>
+        </div>
+      </div>
+
+      <!-- B: Full accent frame -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">B. Action Bar WoW + Marco Te&ntilde;ido con el Color del Tema</div>
+        </div>
+        <p class="card-desc">Mismos slots biselados, pero el borde exterior y un sutil degradado del fondo toman el color elegido (<b>Auto (Forever)</b> o clase). Muy f&aacute;cil de ubicar de reojo, aunque m&aacute;s llamativa.</p>
+        <div class="preview-row">
+          <div class="bar bar-wow-b" data-bar></div>
+        </div>
+        <div class="pros">
+          <span>Identidad visual m&aacute;s fuerte del addon</span>
+          <span>Destaca sobre nieve (AV) u Orgrimmar</span>
+        </div>
+      </div>
+
+      <!-- C: Classic minimal dark slots -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">C. Action Bar Cl&aacute;sica Compacta (Slots neutros + texto de color)</div>
+        </div>
+        <p class="card-desc">Marco gris/bronce cl&aacute;sico de 2px y slots oscuros casi id&eacute;nticos. Solo el texto lleva el color sem&aacute;ntico y el badge de zona usa el color del tema. M&aacute;xima sobriedad.</p>
+        <div class="preview-row">
+          <div class="bar bar-wow-c" data-bar></div>
+        </div>
+        <div class="pros">
+          <span>La m&aacute;s compacta y discreta</span>
+          <span>Menor contraste r&aacute;pido entre botones en PvP ca&oacute;tico</span>
+        </div>
+      </div>
+
+      <div class="note-box">
+        <b>Nota t&eacute;cnica para WoW Classic Forever:</b> Cualquiera de las 3 propuestas (A, B o C) se implementa de forma muy ligera en <code>Theme.lua</code> y <code>ActionBar.lua</code> con <code>BackdropTemplate</code> + texturas <code>WHITE8X8</code> para el bisel y el brillo superior (sin archivos externos extra ni impacto en rendimiento).
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const THEMES = {
+      forever: { name: "Auto (Forever)", hex: "#2CB8C9" },
+      hunter:  { name: "Cazador", hex: "#AAD372" },
+      mage:    { name: "Mago", hex: "#3FC7EB" },
+      paladin: { name: "Paladín", hex: "#F48CBA" },
+      rogue:   { name: "Pícaro", hex: "#FFF468" },
+      warrior: { name: "Guerrero", hex: "#C69B6D" },
+      druid:   { name: "Druida", hex: "#FF7C0A" },
+      priest:  { name: "Sacerdote", hex: "#FFFFFF" },
+      shaman:  { name: "Chamán", hex: "#0070DD" },
+      warlock: { name: "Brujo", hex: "#8788EE" }
+    };
+
+    const state = {
+      theme: "forever",
+      mode: "normal",
+      locked: false,
+      showHk: true,
+      showOuter: true,
+      customCount: "2"
+    };
+
+    function hexToRgb(hex) {
+      const h = hex.replace("#", "");
+      return [
+        parseInt(h.slice(0, 2), 16),
+        parseInt(h.slice(2, 4), 16),
+        parseInt(h.slice(4, 6), 16)
+      ];
+    }
+
+    function mix(rgb, target, t) {
+      return `rgb(${Math.round(rgb[0] + (target[0] - rgb[0]) * t)}, ${Math.round(rgb[1] + (target[1] - rgb[1]) * t)}, ${Math.round(rgb[2] + (target[2] - rgb[2]) * t)})`;
+    }
+
+    function applyTheme(id) {
+      state.theme = id;
+      const t = THEMES[id] || THEMES.forever;
+      const rgb = hexToRgb(t.hex);
+      const r = document.documentElement.style;
+      r.setProperty("--accent", t.hex);
+      r.setProperty("--accent-rgb", rgb.join(", "));
+      r.setProperty("--accent-dark", mix(rgb, [11, 15, 23], 0.84));
+      r.setProperty("--accent-border", mix(rgb, [11, 15, 23], 0.36));
+      r.setProperty("--accent-soft", mix(rgb, [255, 255, 255], 0.32));
+
+      document.querySelector(".swatch-auto").classList.toggle("active", id === "forever");
+      document.querySelectorAll(".swatch").forEach(el => {
+        el.classList.toggle("active", el.dataset.theme === id);
+      });
+    }
+
+    const swatchesEl = document.getElementById("swatches");
+    Object.entries(THEMES).forEach(([id, info]) => {
+      if (id === "forever") return;
+      const b = document.createElement("button");
+      b.className = "swatch";
+      b.dataset.theme = id;
+      b.title = info.name;
+      b.style.background = info.hex;
+      b.addEventListener("click", () => applyTheme(id));
+      swatchesEl.appendChild(b);
+    });
+    document.querySelector(".swatch-auto").addEventListener("click", () => applyTheme("forever"));
+
+    function buildBarMarkup(isFlat) {
+      const slotCls = isFlat ? "" : " wow-slot";
+      let btns = "";
+      if (state.mode === "normal") {
+        btns = `
+          <button class="btn btn-n c1${slotCls}" data-msg="LM inc 1"><span class="hk">F1</span><span class="lbl">1</span></button>
+          <button class="btn btn-n c2${slotCls}" data-msg="LM inc 2"><span class="hk">F2</span><span class="lbl">2</span></button>
+          <button class="btn btn-n c3${slotCls}" data-msg="LM inc 3"><span class="hk">F3</span><span class="lbl">3</span></button>
+          <button class="btn btn-big cb${slotCls}" data-msg="LM inc 4+"><span class="hk">F4</span><span class="lbl">+</span></button>
+          <button class="btn btn-clear cs${slotCls}" data-msg="LM safe"><span class="hk">F5</span><span class="lbl">SAFE</span></button>
+        `;
+      } else if (state.mode === "input") {
+        btns = `
+          <input class="enemy-input" type="text" maxlength="4" value="${state.customCount}" aria-label="count" />
+          <button class="btn btn-send csend${slotCls}" data-send="1"><span class="lbl">SEND</span></button>
+          <button class="btn btn-clear cs${slotCls}" data-msg="LM safe"><span class="hk">F5</span><span class="lbl">SAFE</span></button>
+        `;
+      } else {
+        btns = `
+          <button class="btn btn-n c1${slotCls}" data-msg="LM HELP 1!"><span class="lbl">1</span></button>
+          <button class="btn btn-n c2${slotCls}" data-msg="LM HELP 2!"><span class="lbl">2</span></button>
+          <button class="btn btn-n c3${slotCls}" data-msg="LM HELP 3!"><span class="lbl">3</span></button>
+          <button class="btn btn-big cb${slotCls}" data-msg="LM HELP 4+!"><span class="lbl">+</span></button>
+        `;
+      }
+
+      return `
+        <div class="grip" title="Arrastrar barra"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="zone-badge">LM</div>
+        <div class="sep"></div>
+        <div class="actions">
+          ${btns}
+          <div class="cd-sweep"><div class="cd-line"></div></div>
+        </div>
+      `;
+    }
+
+    let cdTimer = null;
+    function triggerCooldown(durationMs = 1000) {
+      if (cdTimer) clearInterval(cdTimer);
+      const bars = document.querySelectorAll("[data-bar]");
+      const start = performance.now();
+      bars.forEach(b => b.classList.add("cooling"));
+      cdTimer = setInterval(() => {
+        const pct = Math.max(0, 1 - (performance.now() - start) / durationMs);
+        bars.forEach(b => {
+          const line = b.querySelector(".cd-line");
+          if (line) line.style.transform = `scaleX(${pct})`;
+        });
+        if (pct <= 0) {
+          clearInterval(cdTimer);
+          cdTimer = null;
+          bars.forEach(b => b.classList.remove("cooling"));
+        }
+      }, 24);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.innerHTML = `<strong>[Campo de batalla]</strong> You: ${msg}`;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function renderBars() {
+      document.querySelectorAll("[data-bar]").forEach(bar => {
+        const isFlat = bar.classList.contains("bar-current");
+        bar.innerHTML = buildBarMarkup(isFlat);
+        bar.classList.toggle("locked", state.locked);
+        bar.classList.toggle("in-combat", state.mode === "combat");
+        bar.classList.toggle("hide-hk", !state.showHk);
+        if (bar.classList.contains("bar-wow-d")) {
+          bar.classList.toggle("no-outer", !state.showOuter);
+        }
+
+        const inp = bar.querySelector(".enemy-input");
+        if (inp) {
+          inp.addEventListener("input", e => {
+            state.customCount = e.target.value.replace(/[^\d+-]/g, "") || "1";
+            document.querySelectorAll(".enemy-input").forEach(other => {
+              if (other !== e.target) other.value = state.customCount;
+            });
+          });
+        }
+
+        bar.querySelectorAll(".btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const msg = btn.dataset.send
+              ? `LM inc ${state.customCount || "1"}`
+              : btn.dataset.msg;
+            showToast(msg);
+            triggerCooldown(1000);
+          });
+        });
+      });
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b === btn));
+        renderBars();
+      });
+    });
+
+    document.querySelectorAll("[data-bg]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const stage = document.getElementById("stage");
+        stage.className = "stage bg-" + btn.dataset.bg;
+        document.querySelectorAll("[data-bg]").forEach(b => b.classList.toggle("active", b === btn));
+      });
+    });
+
+    document.getElementById("btn-lock").addEventListener("click", e => {
+      state.locked = !state.locked;
+      e.target.classList.toggle("active", state.locked);
+      renderBars();
+    });
+
+    document.getElementById("btn-hk").addEventListener("click", e => {
+      state.showHk = !state.showHk;
+      e.target.classList.toggle("active", state.showHk);
+      renderBars();
+    });
+
+    document.getElementById("btn-outer").addEventListener("click", e => {
+      state.showOuter = !state.showOuter;
+      e.target.classList.toggle("active", state.showOuter);
+      renderBars();
+    });
+
+    document.getElementById("btn-cd").addEventListener("click", () => {
+      triggerCooldown(1800);
+    });
+
+    applyTheme("forever");
+    renderBars();
+  </script>
+</body>
+</html>

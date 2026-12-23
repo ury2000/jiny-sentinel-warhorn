@@ -13,6 +13,7 @@ local DEFAULTS = {
     alpha = 0.95,
     cooldown = 1.0,
     theme = "AUTO",
+    barStyle = "jiny",
     templateInc = "{zone} inc +{count} enemies",
     templateBig = "{zone} +BIG Inc",
     templateClear = "{zone} safe",

@@ -733,10 +733,54 @@ function OptionsPanel.Create()
         end
     end
 
+    -- Bar style selector (Casual / Jiny vs Forever action bar) aligned on the same x=210 grid column
+    local barStyleWrap = CreateFrame("Frame", nil, content)
+    barStyleWrap:SetPoint("TOPLEFT", themeWrap, "BOTTOMLEFT", 0, -10)
+    barStyleWrap:SetPoint("TOPRIGHT", themeWrap, "BOTTOMRIGHT", 0, -10)
+    barStyleWrap:SetHeight(24)
+
+    local barStyleLbl = barStyleWrap:CreateFontString(nil, "OVERLAY")
+    barStyleLbl:SetFontObject(fonts.body)
+    barStyleLbl:SetPoint("TOPLEFT", barStyleWrap, "TOPLEFT", 0, -5)
+    barStyleLbl:SetWidth(205)
+    barStyleLbl:SetJustifyH("LEFT")
+    barStyleLbl:SetText(L.OPT_BAR_STYLE .. ":")
+    barStyleLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+
+    local styleJinyBtn = Theme.CreateButton(barStyleWrap, "secondary", fonts.small, function()
+        CloseActivePopup()
+        ns.db.barStyle = "jiny"
+        OptionsPanel.Refresh()
+        ns.ActionBar.Refresh()
+    end)
+    styleJinyBtn:SetSize(88, 22)
+    styleJinyBtn:SetPoint("TOPLEFT", barStyleWrap, "TOPLEFT", 210, 0)
+    styleJinyBtn:SetLabel(L.BAR_STYLE_JINY)
+    styleJinyBtn.tooltip = L.BAR_STYLE_JINY_TT
+
+    local styleForeverBtn = Theme.CreateButton(barStyleWrap, "secondary", fonts.small, function()
+        CloseActivePopup()
+        ns.db.barStyle = "forever"
+        OptionsPanel.Refresh()
+        ns.ActionBar.Refresh()
+    end)
+    styleForeverBtn:SetSize(88, 22)
+    styleForeverBtn:SetPoint("LEFT", styleJinyBtn, "RIGHT", 6, 0)
+    styleForeverBtn:SetLabel(L.BAR_STYLE_FOREVER)
+    styleForeverBtn.tooltip = L.BAR_STYLE_FOREVER_TT
+
+    refreshers[#refreshers + 1] = function()
+        local style = (ns.db and ns.db.barStyle == "forever") and "forever" or "jiny"
+        local labelName = (style == "forever") and L.BAR_STYLE_FOREVER or L.BAR_STYLE_JINY
+        barStyleLbl:SetText(L.OPT_BAR_STYLE .. ": " .. Theme.Colorize(labelName))
+        styleJinyBtn:SetStyle(style == "jiny" and "primary" or "secondary")
+        styleForeverBtn:SetStyle(style == "forever" and "primary" or "secondary")
+    end
+
     -- Responsive sliders container (3 columns when wide, 2 columns otherwise)
     local slidersWrap = CreateFrame("Frame", nil, content)
-    slidersWrap:SetPoint("TOPLEFT", themeWrap, "BOTTOMLEFT", 0, -14)
-    slidersWrap:SetPoint("TOPRIGHT", themeWrap, "BOTTOMRIGHT", 0, -14)
+    slidersWrap:SetPoint("TOPLEFT", barStyleWrap, "BOTTOMLEFT", 0, -14)
+    slidersWrap:SetPoint("TOPRIGHT", barStyleWrap, "BOTTOMRIGHT", 0, -14)
     slidersWrap:SetHeight(66)
 
     local slScale = CreateSlider(slidersWrap, L.OPT_SCALE, 0.75, 1.50, 0.05, "%.2f",
@@ -1101,7 +1145,7 @@ function OptionsPanel.Create()
 
         local lowerH = 36 + 86 + 14 + advH + 30
         lowerWrap:SetHeight(lowerH)
-        content:SetHeight(topOffsetBeforeTheme + themeH + 14 + slH + 10 + lowerH)
+        content:SetHeight(topOffsetBeforeTheme + themeH + 10 + 24 + 14 + slH + 10 + lowerH)
     end
 
     layoutDynamic(content:GetWidth())
