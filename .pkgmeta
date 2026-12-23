@@ -1,15 +1,18 @@
-package-as: BGCaller
+package-as: bg-incoming-callouts
 
 enable-nolib-creation: no
 
 move-folders:
-  jiny-bg-caller/BGCaller: BGCaller
+  bg-incoming-callouts/BGCaller: BGCaller
 
 ignore:
   - .github
+  - .gitignore
+  - .gitattributes
+  - .pkgmeta
   - docs
   - tools
   - dist
   - AGENTS.md
   - README.md
-  - .gitignore
+  - LICENSE

@@ -6,6 +6,7 @@
 ## Author: JINY Suite
 ## Version: 1.0.0
 ## SavedVariables: BGCallerDB
+## IconTexture: Interface\AddOns\BGCaller\Assets\BGCallerIcon
 ## AddonCompartmentFunc: BGCaller_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: BGCaller_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: BGCaller_OnAddonCompartmentLeave

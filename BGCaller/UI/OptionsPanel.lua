@@ -16,8 +16,6 @@ local BINDING_ROWS = {
     { id = "BGCALLER_INC_3", labelKey = "BIND_INC_3" },
     { id = "BGCALLER_INC_BIG", labelKey = "BIND_INC_BIG" },
     { id = "BGCALLER_CLEAR", labelKey = "BIND_CLEAR" },
-    { id = "BGCALLER_CYCLE_ZONE", labelKey = "BIND_CYCLE_ZONE" },
-    { id = "BGCALLER_RESET_AUTO", labelKey = "BIND_RESET_AUTO" },
     { id = "BGCALLER_TOGGLE", labelKey = "BIND_TOGGLE" },
 }
 
@@ -297,10 +295,15 @@ function OptionsPanel.Create()
     content:SetSize(560, 760)
     scroll:SetScrollChild(content)
 
-    -- Title
+    -- Logo & Title
+    local logo = content:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(32, 32)
+    logo:SetPoint("TOPLEFT", content, "TOPLEFT", 16, -12)
+    logo:SetTexture("Interface\\AddOns\\BGCaller\\Assets\\BGCallerIcon")
+
     local title = content:CreateFontString(nil, "OVERLAY")
     title:SetFontObject(fonts.title)
-    title:SetPoint("TOPLEFT", content, "TOPLEFT", 16, -12)
+    title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, 0)
     title:SetText("|cffa3c988" .. L.OPT_TITLE .. "|r")
 
     local subtitle = content:CreateFontString(nil, "OVERLAY")
@@ -320,18 +323,12 @@ function OptionsPanel.Create()
     y = CreateCheckbox(content, L.OPT_LOCK_BAR,
         function() return ns.db.locked end,
         function(v) ns.db.locked = v end, 16, y)
-    y = CreateCheckbox(content, L.OPT_HIDE_ZONE,
-        function() return ns.db.hideZoneSelector end,
-        function(v) ns.db.hideZoneSelector = v end, 16, y)
     y = CreateCheckbox(content, L.OPT_INPUT_MODE,
         function() return ns.db.inputMode end,
         function(v) ns.db.inputMode = v end, 16, y)
     y = CreateCheckbox(content, L.OPT_SHOW_CLEAR,
         function() return ns.db.showClear end,
         function(v) ns.db.showClear = v end, 16, y)
-    y = CreateCheckbox(content, L.OPT_AUTO_RESET,
-        function() return ns.db.autoResetAfterCall end,
-        function(v) ns.db.autoResetAfterCall = v end, 16, y)
     y = CreateCheckbox(content, L.OPT_USE_SHORT,
         function() return ns.db.useShortNames end,
         function(v) ns.db.useShortNames = v end, 16, y)
@@ -439,11 +436,19 @@ function OptionsPanel.Create()
     y = CreateEditBox(content, L.OPT_TPL_CLEAR,
         function() return ns.db.templateClear end,
         function(v) ns.db.templateClear = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.clear end, 18, y, 360)
+    y = CreateEditBox(content, L.OPT_TPL_HELP,
+        function() return ns.db.templateHelp end,
+        function(v) ns.db.templateHelp = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.help end, 18, y, 360)
+    y = CreateEditBox(content, L.OPT_TPL_HELP_BIG,
+        function() return ns.db.templateHelpBig end,
+        function(v) ns.db.templateHelpBig = v ~= "" and v or ns.Announcer.DEFAULT_TEMPLATES.helpBig end, 18, y, 360)
 
     local presetFullBtn = Theme.CreateButton(content, "secondary", fonts.body, function()
         ns.db.templateInc = ns.Announcer.DEFAULT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.DEFAULT_TEMPLATES.big
         ns.db.templateClear = ns.Announcer.DEFAULT_TEMPLATES.clear
+        ns.db.templateHelp = ns.Announcer.DEFAULT_TEMPLATES.help
+        ns.db.templateHelpBig = ns.Announcer.DEFAULT_TEMPLATES.helpBig
         OptionsPanel.Refresh()
     end)
     presetFullBtn:SetSize(110, 24)
@@ -454,6 +459,8 @@ function OptionsPanel.Create()
         ns.db.templateInc = ns.Announcer.SHORT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.SHORT_TEMPLATES.big
         ns.db.templateClear = ns.Announcer.SHORT_TEMPLATES.clear
+        ns.db.templateHelp = ns.Announcer.SHORT_TEMPLATES.help
+        ns.db.templateHelpBig = ns.Announcer.SHORT_TEMPLATES.helpBig
         OptionsPanel.Refresh()
     end)
     presetShortBtn:SetSize(110, 24)
@@ -464,6 +471,8 @@ function OptionsPanel.Create()
         ns.db.templateInc = ns.Announcer.DEFAULT_TEMPLATES.inc
         ns.db.templateBig = ns.Announcer.DEFAULT_TEMPLATES.big
         ns.db.templateClear = ns.Announcer.DEFAULT_TEMPLATES.clear
+        ns.db.templateHelp = ns.Announcer.DEFAULT_TEMPLATES.help
+        ns.db.templateHelpBig = ns.Announcer.DEFAULT_TEMPLATES.helpBig
         OptionsPanel.Refresh()
         ns.Print(L.MSG_TPL_RESET)
     end)
@@ -481,10 +490,11 @@ function OptionsPanel.Create()
         local p1 = ns.Announcer.GetPreviewMessage("inc", 3)
         local p2 = ns.Announcer.GetPreviewMessage("big")
         local p3 = ns.Announcer.GetPreviewMessage("clear")
-        previewText:SetText(L.OPT_PREVIEW_LBL .. "  " .. p1 .. "   |   " .. p2 .. "   |   " .. p3)
+        local p4 = ns.Announcer.GetPreviewMessage("help", 4)
+        previewText:SetText(L.OPT_PREVIEW_LBL .. "  " .. p1 .. " | " .. p2 .. " | " .. p3 .. "\n" .. p4)
     end
 
-    y = y - 30
+    y = y - 40
 
     -- Section 3: Keybindings
     y = CreateSectionHeader(content, L.OPT_SECTION_KEYS, y)

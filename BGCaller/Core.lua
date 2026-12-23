@@ -4,10 +4,8 @@ local DEFAULTS = {
     onlyInBG = true,
     previewOutsideBG = false,
     locked = false,
-    hideZoneSelector = false,
     showClear = true,
     inputMode = false,
-    autoResetAfterCall = true,
     useShortNames = true,
     channel = "AUTO",
     previewBG = "AB",
@@ -16,14 +14,14 @@ local DEFAULTS = {
     cooldown = 1.0,
     templateInc = "{zone} inc +{count} enemies",
     templateBig = "{zone} +BIG Inc",
-    templateClear = "{zone} clear",
+    templateClear = "{zone} safe",
+    templateHelp = "Help {count} enemies at {zone}",
+    templateHelpBig = "Help BIG group at {zone}",
     pos = nil,
 }
 
 ns.state = {
-    manualZoneId = nil,
     lastSentAt = nil,
-    lastCallZone = nil,
     pendingSecureUpdate = false,
     forceHidden = false,
     lastBGId = nil,
@@ -158,7 +156,7 @@ local function HandleSlash(raw)
 end
 
 local tickerAccum = 0
-local TICK_INTERVAL = 0.5
+local TICK_INTERVAL = 0.2
 
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
@@ -212,8 +210,8 @@ eventFrame:SetScript("OnUpdate", function(_, elapsed)
     end
     tickerAccum = 0
 
-    -- Refresh live coordinates continuously while inside a BG
-    if ns.Locator.IsInBattleground() then
+    -- Refresh live coordinates continuously while inside a BG (paused in combat)
+    if (not InCombatLockdown or not InCombatLockdown()) and ns.Locator.IsInBattleground() then
         ns.ActionBar.Refresh()
     end
 end)

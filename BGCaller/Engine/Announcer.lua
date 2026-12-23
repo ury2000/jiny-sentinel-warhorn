@@ -6,13 +6,17 @@ ns.Announcer = Announcer
 Announcer.DEFAULT_TEMPLATES = {
     inc = "{zone} inc +{count} enemies",
     big = "{zone} +BIG Inc",
-    clear = "{zone} clear",
+    clear = "{zone} safe",
+    help = "Help {count} enemies at {zone}",
+    helpBig = "Help BIG group at {zone}",
 }
 
 Announcer.SHORT_TEMPLATES = {
     inc = "{zone} inc +{count}",
     big = "{zone} +BIG Inc",
-    clear = "{zone} clear",
+    clear = "{zone} safe",
+    help = "Help +{count} at {zone}",
+    helpBig = "Help BIG at {zone}",
 }
 
 local function SanitizeChatText(text)
@@ -46,13 +50,12 @@ end
 
 function Announcer.FormatMessage(kind, zoneLabel, count)
     local db = ns.db or {}
-    if kind == "help" then
-        local z = (zoneLabel and zoneLabel ~= "" and zoneLabel) or (ns.state and ns.state.lastCallZone) or "Mid"
-        return SanitizeChatText(z .. " HELP!")
-    end
-
     local tpl
-    if kind == "big" then
+    if kind == "help" then
+        tpl = db.templateHelp or Announcer.DEFAULT_TEMPLATES.help
+    elseif kind == "helpBig" then
+        tpl = db.templateHelpBig or Announcer.DEFAULT_TEMPLATES.helpBig
+    elseif kind == "big" then
         tpl = db.templateBig or Announcer.DEFAULT_TEMPLATES.big
     elseif kind == "clear" then
         tpl = db.templateClear or Announcer.DEFAULT_TEMPLATES.clear
