@@ -612,9 +612,6 @@ function OptionsPanel.Create()
 
     -- Section 1: General & Action Bar
     local y = CreateSectionHeader(content, L.OPT_SECTION_GENERAL, -82)
-    y = CreateCheckbox(content, L.OPT_ONLY_IN_BG, L.OPT_ONLY_IN_BG_DESC,
-        function() return ns.db.onlyInBG end,
-        function(v) ns.db.onlyInBG = v end, 16, y)
     y = CreateCheckbox(content, L.OPT_PREVIEW_OUTSIDE, L.OPT_PREVIEW_OUTSIDE_DESC,
         function() return ns.db.previewOutsideBG end,
         function(v) ns.db.previewOutsideBG = v end, 16, y)

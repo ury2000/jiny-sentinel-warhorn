@@ -1,7 +1,6 @@
 local ADDON, ns = ...
 
 local DEFAULTS = {
-    onlyInBG = true,
     previewOutsideBG = false,
     locked = false,
     showClear = true,

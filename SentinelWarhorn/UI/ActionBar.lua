@@ -629,9 +629,6 @@ function ActionBar.ShouldShow()
     if db.previewOutsideBG then
         return true
     end
-    if not db.onlyInBG then
-        return true
-    end
     return false
 end
 
