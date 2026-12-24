@@ -10,6 +10,7 @@ ignore:
   - .gitignore
   - .gitattributes
   - .pkgmeta
+  - .worktrees
   - docs
   - tools
   - dist
