@@ -987,10 +987,228 @@ function OptionsPanel.Create()
 
     local advTemplatesBottomY = ay - 38
 
+    -- Base aliases per Battleground inside Advanced Options (single BG selector + 2-column grid)
+    local aliasesWrap = CreateFrame("Frame", nil, advBody)
+    aliasesWrap:SetPoint("TOPLEFT", advBody, "TOPLEFT", 0, advTemplatesBottomY)
+    aliasesWrap:SetPoint("TOPRIGHT", advBody, "TOPRIGHT", 0, advTemplatesBottomY)
+    aliasesWrap:SetHeight(220)
+
+    local aliasBGId = (ns.db and ns.db.previewBG) or ns.Battlegrounds.ORDER[1]
+    local aliasRows = {}
+    local maxAliasZones = 0
+    for _, bgId in ipairs(ns.Battlegrounds.ORDER) do
+        local bgData = ns.Battlegrounds.GetById(bgId)
+        if bgData and bgData.zones and #bgData.zones > maxAliasZones then
+            maxAliasZones = #bgData.zones
+        end
+    end
+
+    local function ClearAliasFocus()
+        for _, item in ipairs(aliasRows) do
+            if item.box and item.box:HasFocus() then
+                item.box:ClearFocus()
+            end
+        end
+    end
+
+    local function SetAliasBG(val)
+        ClearAliasFocus()
+        aliasBGId = val
+        if ns.Locator and not ns.Locator.IsInBattleground() and ns.db then
+            ns.db.previewBG = val
+            ns.Locator.ClearManualOverride()
+            if ns.ActionBar and ns.ActionBar.Refresh then
+                ns.ActionBar.Refresh()
+            end
+        end
+        if layoutDynamic then
+            layoutDynamic(content:GetWidth())
+        end
+    end
+
+    local aly = CreateSectionHeader(aliasesWrap, L.OPT_SECTION_ALIASES, 0)
+    local aliasHint = aliasesWrap:CreateFontString(nil, "OVERLAY")
+    aliasHint:SetFontObject(fonts.small)
+    aliasHint:SetPoint("TOPLEFT", aliasesWrap, "TOPLEFT", 18, aly)
+    aliasHint:SetPoint("TOPRIGHT", aliasesWrap, "TOPRIGHT", -24, aly)
+    aliasHint:SetJustifyH("LEFT")
+    aliasHint:SetText(L.OPT_ALIASES_HINT)
+    aliasHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    aly = aly - 28
+
+    aly = CreateSelectorRow(aliasesWrap, L.OPT_ALIASES_BG,
+        function() return ns.Battlegrounds.ORDER end,
+        function() return aliasBGId end,
+        SetAliasBG,
+        function(id)
+            local bg = ns.Battlegrounds.GetById(id)
+            return bg and (bg.name .. " (" .. bg.short .. ")") or id
+        end,
+        aly)
+
+    local aliasCountLbl = aliasesWrap:CreateFontString(nil, "OVERLAY")
+    aliasCountLbl:SetFontObject(fonts.small)
+    aliasCountLbl:SetPoint("TOPLEFT", aliasesWrap, "TOPLEFT", 18, aly - 5)
+    aliasCountLbl:SetWidth(130)
+    aliasCountLbl:SetJustifyH("LEFT")
+    aliasCountLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+
+    local resetAliasesBtn = Theme.CreateButton(aliasesWrap, "secondary", fonts.small, function()
+        CloseActivePopup()
+        ClearAliasFocus()
+        ns.Battlegrounds.ResetBattlegroundAliases(aliasBGId)
+        local bg = ns.Battlegrounds.GetById(aliasBGId)
+        ns.Print(string.format(L.MSG_ALIASES_RESET_BG, bg and bg.name or aliasBGId))
+        OptionsPanel.Refresh()
+        if ns.ActionBar and ns.ActionBar.Refresh then
+            ns.ActionBar.Refresh()
+        end
+    end)
+    resetAliasesBtn:SetSize(130, 22)
+    resetAliasesBtn:SetPoint("LEFT", aliasCountLbl, "RIGHT", 12, 0)
+    resetAliasesBtn:SetLabel(L.OPT_ALIASES_RESET_BG)
+
+    local aliasesGridTop = aly - 30
+
+    local function UpdateAliasBoxVisual(box)
+        local hasText = (box:GetText() or "") ~= ""
+        if box.placeholder then
+            box.placeholder:SetShown(not box:HasFocus() and not hasText)
+        end
+        if hasText then
+            box:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.sageBorder))
+        else
+            box:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.borderWindow))
+        end
+    end
+
+    local function CommitAliasBox(box)
+        if not box._bgId or not box._zoneId then
+            return
+        end
+        local prev = ns.Battlegrounds.GetCustomZoneAlias(box._bgId, box._zoneId) or ""
+        local cleaned = ns.Battlegrounds.SetCustomZoneAlias(box._bgId, box._zoneId, box:GetText() or "")
+        if cleaned ~= prev then
+            OptionsPanel.Refresh()
+            if ns.ActionBar and ns.ActionBar.Refresh then
+                ns.ActionBar.Refresh()
+            end
+        else
+            box:SetText(cleaned)
+            UpdateAliasBoxVisual(box)
+        end
+    end
+
+    for i = 1, maxAliasZones do
+        local rowLbl = aliasesWrap:CreateFontString(nil, "OVERLAY")
+        rowLbl:SetFontObject(fonts.body)
+        rowLbl:SetJustifyH("LEFT")
+        if rowLbl.SetWordWrap then
+            rowLbl:SetWordWrap(false)
+        end
+        rowLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
+
+        local box = CreateFrame("EditBox", nil, aliasesWrap, "BackdropTemplate")
+        box:SetSize(104, 22)
+        box:SetAutoFocus(false)
+        box:SetMaxLetters(ns.Battlegrounds.MAX_ALIAS_LENGTH or 16)
+        box:SetFontObject(fonts.body)
+        box:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
+        box:SetTextInsets(6, 6, 0, 0)
+        Theme.ApplyBackdrop(box, Theme.C.bgCard, Theme.C.borderWindow, 1)
+
+        local ph = box:CreateFontString(nil, "OVERLAY")
+        ph:SetFontObject(fonts.body)
+        ph:SetPoint("LEFT", box, "LEFT", 6, 0)
+        ph:SetPoint("RIGHT", box, "RIGHT", -6, 0)
+        ph:SetJustifyH("LEFT")
+        if ph.SetWordWrap then
+            ph:SetWordWrap(false)
+        end
+        ph:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+        box.placeholder = ph
+
+        box:SetScript("OnEnterPressed", function(self)
+            CommitAliasBox(self)
+            self:ClearFocus()
+        end)
+        box:SetScript("OnEscapePressed", function(self)
+            self:ClearFocus()
+            OptionsPanel.Refresh()
+        end)
+        box:SetScript("OnEditFocusGained", function(self)
+            UpdateAliasBoxVisual(self)
+        end)
+        box:SetScript("OnEditFocusLost", function(self)
+            CommitAliasBox(self)
+            UpdateAliasBoxVisual(self)
+        end)
+        box:SetScript("OnTextChanged", function(self)
+            UpdateAliasBoxVisual(self)
+        end)
+        box:SetScript("OnEnter", function(self)
+            if self._defaultShort and GameTooltip then
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:SetText(string.format(L.OPT_ALIASES_DEFAULT_TT, self._defaultShort, self._defaultName or self._defaultShort), 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        box:SetScript("OnLeave", function()
+            if GameTooltip then
+                GameTooltip:Hide()
+            end
+        end)
+
+        aliasRows[i] = { label = rowLbl, box = box }
+    end
+
+    refreshers[#refreshers + 1] = function()
+        local bg = ns.Battlegrounds.GetById(aliasBGId) or ns.Battlegrounds.GetById(ns.Battlegrounds.ORDER[1])
+        if bg then
+            aliasBGId = bg.id
+        end
+        local zones = (bg and bg.zones) or {}
+        local customCount = ns.Battlegrounds.CountCustomZoneAliases(aliasBGId)
+        aliasCountLbl:SetText(string.format(L.OPT_ALIASES_COUNT, customCount))
+        aliasCountLbl:SetTextColor(Theme.UnpackRGBA(customCount > 0 and Theme.C.goldText or Theme.C.textMuted))
+        resetAliasesBtn:SetEnabled(customCount > 0)
+        resetAliasesBtn:SetAlpha(customCount > 0 and 1.0 or 0.5)
+
+        for i, item in ipairs(aliasRows) do
+            local zone = zones[i]
+            if zone then
+                local lblText
+                if zone.short and zone.name and zone.short ~= zone.name then
+                    lblText = zone.short .. " |cff94a3b8(" .. zone.name .. ")|r"
+                else
+                    lblText = zone.short or zone.name or zone.id
+                end
+                item.label:SetText(lblText)
+                item.label:Show()
+                item.box._bgId = aliasBGId
+                item.box._zoneId = zone.id
+                item.box._defaultShort = zone.short or zone.name or zone.id
+                item.box._defaultName = zone.name or zone.short or zone.id
+                item.box.placeholder:SetText(zone.short or zone.name or zone.id)
+                if not item.box:HasFocus() then
+                    item.box:SetText(ns.Battlegrounds.GetCustomZoneAlias(aliasBGId, zone.id) or "")
+                    item.box:SetCursorPosition(0)
+                end
+                UpdateAliasBoxVisual(item.box)
+                item.box:Show()
+            else
+                item.box._bgId = nil
+                item.box._zoneId = nil
+                item.label:Hide()
+                item.box:Hide()
+            end
+        end
+    end
+
     -- Keybindings inside Advanced Options (responsive 2-column grid)
     local keysWrap = CreateFrame("Frame", nil, advBody)
-    keysWrap:SetPoint("TOPLEFT", advBody, "TOPLEFT", 0, advTemplatesBottomY)
-    keysWrap:SetPoint("TOPRIGHT", advBody, "TOPRIGHT", 0, advTemplatesBottomY)
+    keysWrap:SetPoint("TOPLEFT", aliasesWrap, "BOTTOMLEFT", 0, -10)
+    keysWrap:SetPoint("TOPRIGHT", aliasesWrap, "BOTTOMRIGHT", 0, -10)
     keysWrap:SetHeight(180)
 
     local ky = CreateSectionHeader(keysWrap, L.OPT_SECTION_KEYS, 0)
@@ -1097,6 +1315,46 @@ function OptionsPanel.Create()
         end
         slidersWrap:SetHeight(slH)
 
+        -- Reflow base aliases: 2 columns when wide, 1 column fallback
+        local curBG = ns.Battlegrounds.GetById(aliasBGId) or ns.Battlegrounds.GetById(ns.Battlegrounds.ORDER[1])
+        local zoneCount = (curBG and curBG.zones) and #curBG.zones or 0
+        local aliasesBottomY
+        if availW >= 540 then
+            local colGap = 20
+            local colW = math.floor((availW - colGap) / 2)
+            local boxW = 104
+            local lblW = math.max(100, colW - boxW - 8)
+            for idx = 1, zoneCount do
+                local item = aliasRows[idx]
+                local col = (idx - 1) % 2
+                local row = math.floor((idx - 1) / 2)
+                local rx = 18 + col * (colW + colGap)
+                local ry = aliasesGridTop - row * 28
+                item.label:ClearAllPoints()
+                item.label:SetPoint("TOPLEFT", aliasesWrap, "TOPLEFT", rx, ry - 4)
+                item.label:SetWidth(lblW)
+                item.box:ClearAllPoints()
+                item.box:SetPoint("TOPLEFT", aliasesWrap, "TOPLEFT", rx + lblW + 8, ry)
+                item.box:SetWidth(boxW)
+            end
+            local rows = math.ceil(zoneCount / 2)
+            aliasesBottomY = aliasesGridTop - rows * 28 - 8
+        else
+            for idx = 1, zoneCount do
+                local item = aliasRows[idx]
+                local ry = aliasesGridTop - (idx - 1) * 28
+                item.label:ClearAllPoints()
+                item.label:SetPoint("TOPLEFT", aliasesWrap, "TOPLEFT", 18, ry - 4)
+                item.label:SetWidth(245)
+                item.box:ClearAllPoints()
+                item.box:SetPoint("TOPLEFT", aliasesWrap, "TOPLEFT", 270, ry)
+                item.box:SetWidth(170)
+            end
+            aliasesBottomY = aliasesGridTop - zoneCount * 28 - 8
+        end
+        local aliasesH = math.abs(aliasesBottomY) + 4
+        aliasesWrap:SetHeight(aliasesH)
+
         -- Reflow keybindings: 2 columns when wide, 1 column fallback
         local keysBottomY
         if availW >= 540 then
@@ -1135,10 +1393,10 @@ function OptionsPanel.Create()
         local keysH = math.abs(keysBottomY) + 30
         keysWrap:SetHeight(keysH)
 
-        -- Collapsible Advanced Options (Message Templates + Keybindings)
+        -- Collapsible Advanced Options (Message Templates + Base Aliases + Keybindings)
         advHeaderBtn:SetLabel(advancedOpen and L.OPT_ADV_HIDE or L.OPT_ADV_SHOW)
         advBody:SetShown(advancedOpen)
-        local advBodyHeight = math.abs(advTemplatesBottomY) + keysH
+        local advBodyHeight = math.abs(advTemplatesBottomY) + aliasesH + 10 + keysH
         advBody:SetHeight(advBodyHeight)
         local advH = advancedOpen and (32 + advBodyHeight) or 30
         advWrap:SetHeight(advH)

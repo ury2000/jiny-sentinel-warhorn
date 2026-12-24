@@ -54,6 +54,9 @@ local function InitDB()
             SentinelWarhornDB[k] = v
         end
     end
+    if type(SentinelWarhornDB.zoneAliases) ~= "table" then
+        SentinelWarhornDB.zoneAliases = {}
+    end
     ns.db = SentinelWarhornDB
 end
 
@@ -75,7 +78,9 @@ end
 function SentinelWarhorn_CycleZone()
     local nextZone = ns.Locator.CycleZone()
     if nextZone then
-        ns.Print((nextZone.short or nextZone.name) .. " - " .. (nextZone.name or nextZone.short))
+        local useShort = not ns.db or ns.db.useShortNames ~= false
+        local label = ns.Battlegrounds.GetZoneLabel(nextZone, useShort)
+        ns.Print(label .. " - " .. (nextZone.name or label))
     end
 end
 

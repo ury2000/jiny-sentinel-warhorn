@@ -401,6 +401,7 @@ for _, bgId in ipairs(BG.ORDER) do
         bg.zoneById = {}
         bg.subzoneLookup = {}
         for _, zone in ipairs(bg.zones) do
+            zone.bgId = bg.id
             bg.zoneById[zone.id] = zone
             if zone.subzones then
                 for _, sz in ipairs(zone.subzones) do
@@ -409,6 +410,113 @@ for _, bgId in ipairs(BG.ORDER) do
             end
         end
     end
+end
+
+BG.MAX_ALIAS_LENGTH = 16
+
+local function TruncateUTF8(str, maxChars)
+    local count = 0
+    local i = 1
+    local len = #str
+    while i <= len do
+        local b = str:byte(i)
+        local step = 1
+        if b >= 240 then
+            step = 4
+        elseif b >= 224 then
+            step = 3
+        elseif b >= 192 then
+            step = 2
+        end
+        if count + 1 > maxChars then
+            return str:sub(1, i - 1)
+        end
+        count = count + 1
+        i = i + step
+    end
+    return str
+end
+
+function BG.SanitizeZoneAlias(raw)
+    if raw == nil then
+        return ""
+    end
+    local cleaned = tostring(raw):gsub("[\r\n]+", " "):gsub("%s+", " ")
+    cleaned = cleaned:gsub("^%s+", ""):gsub("%s+$", "")
+    if cleaned == "" then
+        return ""
+    end
+    return TruncateUTF8(cleaned, BG.MAX_ALIAS_LENGTH)
+end
+
+function BG.GetCustomZoneAlias(bgId, zoneId)
+    local db = ns.db
+    if not db or type(db.zoneAliases) ~= "table" or not bgId or not zoneId then
+        return nil
+    end
+    local mapAliases = db.zoneAliases[bgId]
+    if type(mapAliases) ~= "table" then
+        return nil
+    end
+    local val = mapAliases[zoneId]
+    if type(val) ~= "string" then
+        return nil
+    end
+    val = BG.SanitizeZoneAlias(val)
+    if val == "" then
+        return nil
+    end
+    return val
+end
+
+function BG.SetCustomZoneAlias(bgId, zoneId, rawAlias)
+    if not ns.db or not bgId or not zoneId then
+        return ""
+    end
+    if type(ns.db.zoneAliases) ~= "table" then
+        ns.db.zoneAliases = {}
+    end
+    local cleaned = BG.SanitizeZoneAlias(rawAlias)
+    local mapAliases = ns.db.zoneAliases[bgId]
+    if cleaned == "" then
+        if type(mapAliases) == "table" then
+            mapAliases[zoneId] = nil
+            if next(mapAliases) == nil then
+                ns.db.zoneAliases[bgId] = nil
+            end
+        end
+        return ""
+    end
+    if type(mapAliases) ~= "table" then
+        mapAliases = {}
+        ns.db.zoneAliases[bgId] = mapAliases
+    end
+    mapAliases[zoneId] = cleaned
+    return cleaned
+end
+
+function BG.ResetBattlegroundAliases(bgId)
+    if not ns.db or type(ns.db.zoneAliases) ~= "table" or not bgId then
+        return
+    end
+    ns.db.zoneAliases[bgId] = nil
+end
+
+function BG.CountCustomZoneAliases(bgId)
+    if not ns.db or type(ns.db.zoneAliases) ~= "table" or not bgId then
+        return 0
+    end
+    local mapAliases = ns.db.zoneAliases[bgId]
+    if type(mapAliases) ~= "table" then
+        return 0
+    end
+    local count = 0
+    for _, val in pairs(mapAliases) do
+        if type(val) == "string" and BG.SanitizeZoneAlias(val) ~= "" then
+            count = count + 1
+        end
+    end
+    return count
 end
 
 function BG.GetById(bgId)
@@ -429,9 +537,13 @@ function BG.GetDefaultZone(bg)
     return bg.zoneById[bg.defaultZoneId] or bg.zones[1]
 end
 
-function BG.GetZoneLabel(zone, useShort)
+function BG.GetZoneLabel(zone, useShort, bgId)
     if not zone then
         return ""
+    end
+    local custom = BG.GetCustomZoneAlias(bgId or zone.bgId, zone.id)
+    if custom then
+        return custom
     end
     if useShort ~= false then
         return zone.short or zone.name or zone.id
