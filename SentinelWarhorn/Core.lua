@@ -187,7 +187,6 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         ns.ActionBar.Create()
 
         SLASH_SENTINELWARHORN1 = "/warhorn"
-        SLASH_SENTINELWARHORN2 = "/sw"
         SlashCmdList.SENTINELWARHORN = HandleSlash
     elseif event == "PLAYER_REGEN_DISABLED" then
         if ns.ActionBar and ns.ActionBar.SetCombatState then

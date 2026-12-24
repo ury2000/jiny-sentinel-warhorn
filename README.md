@@ -27,7 +27,7 @@ Announces incoming enemies and base status **always in English** via one-click b
 
 ## Slash Commands
 
-- `/warhorn` or `/sw` - Toggle the action bar
+- `/warhorn` - Toggle the action bar
 - `/warhorn config` - Open `Options -> AddOns -> Sentinel Warhorn`
 - `/warhorn lock` - Lock / unlock dragging
 - `/warhorn preview` - Toggle preview bar outside Battlegrounds

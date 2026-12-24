@@ -1923,10 +1923,10 @@
         }
       });
 
-      /* Slash commands (/warhorn or /sw) */
+      /* Slash commands (/warhorn) */
       function handleSlash(raw) {
         const l = L();
-        const cmd = raw.trim().toLowerCase().replace(/^\/warhorn\s*/, "").replace(/^\/sw\s*/, "");
+        const cmd = raw.trim().toLowerCase().replace(/^\/warhorn\s*/, "");
         if (cmd === "" || cmd === "toggle") { runtime.forceHidden = !runtime.forceHidden; renderBar(); }
         else if (cmd === "config" || cmd === "opt" || cmd === "options") { runtime.optionsOpen = true; renderOptions(); }
         else if (cmd === "lock") { app.db.locked = !app.db.locked; persist(); renderBar(); renderOptions(); addChatLine(null, app.db.locked ? l.MSG_LOCKED : l.MSG_UNLOCKED); }
@@ -2006,7 +2006,7 @@
         const val = inp.value.trim();
         if (!val) return;
         inp.value = "";
-        if (val.startsWith("/warhorn") || val.startsWith("/sw")) handleSlash(val);
+        if (val.startsWith("/warhorn")) handleSlash(val);
         else addChatLine(resolveChatChannel(), val);
       });
 
