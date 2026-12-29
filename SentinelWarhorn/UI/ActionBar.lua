@@ -223,11 +223,12 @@ local function ApplyBarStyle()
     if bar.btnClear then bar.btnClear:SetSize(clearW, btnH) end
     if bar.btnInputClear then bar.btnInputClear:SetSize(clearW, btnH) end
     if bar.btnSend then bar.btnSend:SetSize(sendW, btnH) end
+    if bar.helpClear then bar.helpClear:SetSize(clearW, btnH) end
 
     local allBtns = {
         bar.btn1, bar.btn2, bar.btn3, bar.btnBig, bar.btnClear,
         bar.btnSend, bar.btnInputClear,
-        bar.help1, bar.help2, bar.help3, bar.helpBig,
+        bar.help1, bar.help2, bar.help3, bar.helpBig, bar.helpClear,
     }
     for _, b in ipairs(allBtns) do
         if b then
@@ -308,16 +309,25 @@ local function UpdateLayout()
     local normalW = LayoutRow(bar.normalGroup, showClear
         and { bar.btn1, bar.btn2, bar.btn3, bar.btnBig, bar.btnClear }
         or { bar.btn1, bar.btn2, bar.btn3, bar.btnBig }, btnGap)
-    bar.btnClear:SetShown(showClear)
+    if not inCombat then
+        bar.btnClear:SetShown(showClear)
+    end
     bar.normalGroup:SetSize(normalW, btnH)
 
     local inputW = LayoutRow(bar.inputGroup, showClear
         and { bar.enemyInput, bar.btnSend, bar.btnInputClear }
         or { bar.enemyInput, bar.btnSend }, btnGap)
-    bar.btnInputClear:SetShown(showClear)
+    if not inCombat then
+        bar.btnInputClear:SetShown(showClear)
+    end
     bar.inputGroup:SetSize(inputW, btnH)
 
-    local combatW = LayoutRow(bar.combatGroup, { bar.help1, bar.help2, bar.help3, bar.helpBig }, btnGap)
+    local combatW = LayoutRow(bar.combatGroup, showClear
+        and { bar.help1, bar.help2, bar.help3, bar.helpBig, bar.helpClear }
+        or { bar.help1, bar.help2, bar.help3, bar.helpBig }, btnGap)
+    if not inCombat then
+        bar.helpClear:SetShown(showClear)
+    end
     bar.combatGroup:SetSize(combatW, btnH)
 
     local groupW
@@ -586,11 +596,14 @@ function ActionBar.Create()
     end
     bar.btnInputClear = CreateCalloutButton(inputGroup, "SentinelWarhornBtnInputClear", "clear", fonts.small, 42, L.BTN_CLEAR, "clear", nil, false)
 
-    -- In combat: [1] [2] [3] [+] (no SAFE button; uses Help templates)
+    -- In combat: [1] [2] [3] [+] [CLEAR] (Help templates + fixed "{zone} clear")
     bar.help1 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn1", "inc1", fonts.btn, 30, L.BTN_INC_1, "help", 1, true)
     bar.help2 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn2", "inc2", fonts.btn, 30, L.BTN_INC_2, "help", 2, true)
     bar.help3 = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtn3", "inc3", fonts.btn, 30, L.BTN_INC_3, "help", 3, true)
     bar.helpBig = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtnBig", "incBig", fonts.btn, 30, L.BTN_INC_BIG, "helpBig", nil, true)
+    bar.helpClear = CreateCalloutButton(combatGroup, "SentinelWarhornHelpBtnClear", "clearCombat", fonts.small, 42, L.BTN_CLEAR_COMBAT, "clearCombat", nil, false)
+    local clearCombatStyle = Theme.ButtonStyles.clearCombat
+    Theme.ApplyBackdrop(bar.helpClear, clearCombatStyle.bg, clearCombatStyle.border, 2)
 
     if RegisterStateDriver then
         RegisterStateDriver(bar.combatGroup, "visibility", "[combat] show; hide")
@@ -682,7 +695,7 @@ function ActionBar.UpdateSecureAttributes()
     local buttons = {
         bar.btn1, bar.btn2, bar.btn3, bar.btnBig, bar.btnClear,
         bar.btnSend, bar.btnInputClear,
-        bar.help1, bar.help2, bar.help3, bar.helpBig,
+        bar.help1, bar.help2, bar.help3, bar.helpBig, bar.helpClear,
     }
     for _, btn in ipairs(buttons) do
         if btn and btn._callKind then

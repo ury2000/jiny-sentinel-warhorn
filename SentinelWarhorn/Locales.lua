@@ -21,6 +21,7 @@ if isES then
     L.BTN_INC_3 = "3"
     L.BTN_INC_BIG = "+"
     L.BTN_CLEAR = "SAFE"
+    L.BTN_CLEAR_COMBAT = "CLEAR"
     L.BTN_HELP = "! HELP"
     L.BTN_SEND = "SEND"
 
@@ -159,6 +160,7 @@ else
     L.BTN_INC_3 = "3"
     L.BTN_INC_BIG = "+"
     L.BTN_CLEAR = "SAFE"
+    L.BTN_CLEAR_COMBAT = "CLEAR"
     L.BTN_HELP = "! HELP"
     L.BTN_SEND = "SEND"
 
