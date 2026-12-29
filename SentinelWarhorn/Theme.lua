@@ -185,6 +185,10 @@ Theme.ButtonStyles = {
         bg = Hex("0f251f"), border = Hex("1f5e4b"), text = Hex("6ee7b7"),
         hoverBg = Hex("14332a"), hoverBorder = Hex("2c856a"), hoverText = Hex("a7f3d0"),
     },
+    clearCombat = {
+        bg = Hex("423308"), border = Hex("facc15"), text = Hex("fef08a"),
+        hoverBg = Hex("57430a"), hoverBorder = Hex("fde047"), hoverText = Hex("ffffff"),
+    },
     keyBind = {
         bg = Hex("101622"), border = Hex("273349"), text = Hex("cbd5e1"),
         hoverBg = Hex("192233"), hoverBorder = Hex("3e5273"), hoverText = Hex("f8fafc"),

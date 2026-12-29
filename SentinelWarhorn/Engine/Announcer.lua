@@ -61,6 +61,8 @@ function Announcer.FormatMessage(kind, zoneLabel, count)
         tpl = db.templateHelpBig or Announcer.DEFAULT_TEMPLATES.helpBig
     elseif kind == "big" then
         tpl = db.templateBig or Announcer.DEFAULT_TEMPLATES.big
+    elseif kind == "clearCombat" then
+        tpl = "{zone} clear"
     elseif kind == "clear" then
         tpl = db.templateClear or Announcer.DEFAULT_TEMPLATES.clear
     else
