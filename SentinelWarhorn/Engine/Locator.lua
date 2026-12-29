@@ -104,6 +104,27 @@ local function MatchBySubzone(bg)
     return nil, candidates[1] or ""
 end
 
+local function IsSpawnSubzone(bg)
+    if not bg or not bg.spawnLookup then
+        return false
+    end
+    local candidates = {}
+    if GetSubZoneText then
+        candidates[#candidates + 1] = GetSubZoneText()
+    end
+    if GetMinimapZoneText then
+        candidates[#candidates + 1] = GetMinimapZoneText()
+    end
+
+    for _, raw in ipairs(candidates) do
+        local key = GetTrimmedLower(raw)
+        if key and bg.spawnLookup[key] then
+            return true
+        end
+    end
+    return false
+end
+
 local function MatchByCoords(bg, px, py)
     if not px or not py then
         return nil, nil
@@ -124,17 +145,20 @@ local function MatchByCoords(bg, px, py)
     return bestZone, bestDistSq and math.sqrt(bestDistSq) or nil
 end
 
--- Returns: bg, zone, method ("subzone"|"coords"|"default"|"preview"), rawMapID, px, py, subzoneText
+-- Returns: bg, zone, method ("subzone"|"spawn"|"coords"|"sticky"|"fallback"|"none"|"unknown_bg"|"preview"), rawMapID, px, py, subzoneText, inBG
 function Locator.ResolveContext()
     local BG = ns.Battlegrounds
     local inBG = Locator.IsInBattleground()
     local bg, mapID = Locator.GetActiveBattleground()
 
     if not bg then
+        if inBG then
+            return nil, nil, "unknown_bg", mapID, nil, nil, GetSubZoneText and GetSubZoneText() or "", true
+        end
         local db = ns.db
         local previewId = db and db.previewBG or "AB"
         local previewBG = BG.GetById(previewId) or BG.GetById("AB")
-        return previewBG, BG.GetDefaultZone(previewBG), "preview", mapID, nil, nil, GetSubZoneText and GetSubZoneText() or "", inBG
+        return previewBG, BG.GetDefaultZone(previewBG), "preview", mapID, nil, nil, GetSubZoneText and GetSubZoneText() or "", false
     end
 
     local lookupMapID = mapID or bg.uiMapID
@@ -143,16 +167,48 @@ function Locator.ResolveContext()
 
     -- Prefer exact named subzone matches when standing inside a base/flag room
     if subzoneZone and not subzoneZone.manualOnly then
+        if ns.state then
+            ns.state.lastRealZoneId = subzoneZone.id
+        end
         return bg, subzoneZone, "subzone", lookupMapID, px, py, rawSubzone or "", true
     end
 
-    -- Fallback to closest coordinate centroid (works across all client languages)
+    -- Spawn rooms never count as a callable base; clear any previous sticky base
+    if IsSpawnSubzone(bg) then
+        if ns.state then
+            ns.state.lastRealZoneId = nil
+        end
+        return bg, nil, "spawn", lookupMapID, px, py, rawSubzone or "", true
+    end
+
+    -- Fallback to closest coordinate centroid (when the client exposes player coords)
     local coordZone = MatchByCoords(bg, px, py)
     if coordZone then
+        if ns.state then
+            ns.state.lastRealZoneId = coordZone.id
+        end
         return bg, coordZone, "coords", lookupMapID, px, py, rawSubzone or "", true
     end
 
-    return bg, BG.GetDefaultZone(bg), "default", lookupMapID, px, py, rawSubzone or "", true
+    -- Maps like WSG prefer a neutral fallback (e.g. Mid) instead of sticky history
+    if bg.disableSticky then
+        if bg.fallbackZoneId then
+            local fallbackZone = BG.GetZone(bg, bg.fallbackZoneId)
+            if fallbackZone then
+                return bg, fallbackZone, "fallback", lookupMapID, px, py, rawSubzone or "", true
+            end
+        end
+        return bg, nil, "none", lookupMapID, px, py, rawSubzone or "", true
+    end
+
+    -- Keep the last real detected base while moving just outside its subzone border
+    local stickyId = ns.state and ns.state.lastRealZoneId
+    local stickyZone = stickyId and BG.GetZone(bg, stickyId) or nil
+    if stickyZone then
+        return bg, stickyZone, "sticky", lookupMapID, px, py, rawSubzone or "", true
+    end
+
+    return bg, nil, "none", lookupMapID, px, py, rawSubzone or "", true
 end
 
 function Locator.GetTargetZone(bg, autoZone)
@@ -164,12 +220,18 @@ function Locator.GetTargetZone(bg, autoZone)
             return manualZone, true
         end
     end
-    return autoZone or BG.GetDefaultZone(bg), false
+    return autoZone, false
 end
 
 function Locator.ClearManualOverride()
     if ns.state then
         ns.state.manualZoneId = nil
+    end
+end
+
+function Locator.ClearStickyZone()
+    if ns.state then
+        ns.state.lastRealZoneId = nil
     end
 end
 

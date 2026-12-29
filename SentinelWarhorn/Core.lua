@@ -28,6 +28,7 @@ ns.state = {
     pendingSecureUpdate = false,
     forceHidden = false,
     lastBGId = nil,
+    lastRealZoneId = nil,
 }
 
 function ns.Print(msg)
@@ -111,6 +112,7 @@ local function HandleZoneUpdate()
     if newBGId ~= ns.state.lastBGId then
         ns.state.lastBGId = newBGId
         ns.Locator.ClearManualOverride()
+        ns.Locator.ClearStickyZone()
         if newBGId then
             ns.state.forceHidden = false
         end

@@ -17,6 +17,12 @@ BG.DATA = {
             "Arathi Basin",
             "Cuenca de Arathi",
         },
+        spawnSubzones = {
+            "Trollbane Hall",
+            "Defiler's Den",
+            "Guarida de los Rapiñadores",
+            "Guarida de los Rapinadores",
+        },
         zones = {
             {
                 id = "ST",
@@ -67,6 +73,8 @@ BG.DATA = {
         short = "WSG",
         uiMapID = 1460,
         defaultZoneId = "MID",
+        fallbackZoneId = "MID",
+        disableSticky = true,
         aliases = {
             "Warsong Gulch",
             "Garganta Grito de Guerra",
@@ -400,6 +408,12 @@ for _, bgId in ipairs(BG.ORDER) do
         end
         bg.zoneById = {}
         bg.subzoneLookup = {}
+        bg.spawnLookup = {}
+        if bg.spawnSubzones then
+            for _, sz in ipairs(bg.spawnSubzones) do
+                bg.spawnLookup[string.lower(sz)] = true
+            end
+        end
         for _, zone in ipairs(bg.zones) do
             zone.bgId = bg.id
             bg.zoneById[zone.id] = zone

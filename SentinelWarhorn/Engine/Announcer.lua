@@ -162,7 +162,7 @@ function Announcer.GetPreviewMessage(kind, count)
     local bg, autoZone = ns.Locator.ResolveContext()
     local targetZone = ns.Locator.GetTargetZone(bg, autoZone)
     local useShort = not ns.db or ns.db.useShortNames ~= false
-    local zoneLabel = ns.Battlegrounds.GetZoneLabel(targetZone, useShort)
+    local zoneLabel = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, useShort) or ns.L.UNKNOWN_ZONE
     return Announcer.FormatMessage(kind, zoneLabel, count)
 end
 
@@ -267,6 +267,11 @@ function Announcer.Send(kind, count, explicitZoneId)
         isManual = (explicitZoneId ~= (autoZone and autoZone.id))
     else
         targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
+    end
+
+    if not targetZone then
+        ns.Print(L.MSG_NO_ZONE)
+        return false
     end
 
     local useShort = db.useShortNames ~= false
