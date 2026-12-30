@@ -55,72 +55,68 @@ function Locator.GetActiveBattleground()
         return BG.BY_MAP_ID[mapID], mapID
     end
 
-    local zoneNames = {}
-    if GetRealZoneText then
-        zoneNames[#zoneNames + 1] = GetRealZoneText()
-    end
-    if GetZoneText then
-        zoneNames[#zoneNames + 1] = GetZoneText()
-    end
-    if mapID and C_Map and C_Map.GetMapInfo then
-        local info = C_Map.GetMapInfo(mapID)
-        if info and info.name then
-            zoneNames[#zoneNames + 1] = info.name
-        end
+    local realZone = GetRealZoneText and GetRealZoneText() or nil
+    local realKey = GetTrimmedLower(realZone)
+    if realKey and BG.BY_ALIAS[realKey] then
+        return BG.BY_ALIAS[realKey], mapID
     end
 
-    for _, raw in ipairs(zoneNames) do
-        local key = GetTrimmedLower(raw)
-        if key and BG.BY_ALIAS[key] then
-            return BG.BY_ALIAS[key], mapID
+    local zoneText = GetZoneText and GetZoneText() or nil
+    local zoneKey = GetTrimmedLower(zoneText)
+    if zoneKey and BG.BY_ALIAS[zoneKey] then
+        return BG.BY_ALIAS[zoneKey], mapID
+    end
+
+    if mapID and C_Map and C_Map.GetMapInfo then
+        local info = C_Map.GetMapInfo(mapID)
+        local mapKey = info and GetTrimmedLower(info.name) or nil
+        if mapKey and BG.BY_ALIAS[mapKey] then
+            return BG.BY_ALIAS[mapKey], mapID
         end
     end
 
     return nil, mapID
 end
 
-local function MatchBySubzone(bg)
-    local candidates = {}
-    if GetSubZoneText then
-        candidates[#candidates + 1] = GetSubZoneText()
+local function MatchSingleSubzone(bg, raw)
+    local key = GetTrimmedLower(raw)
+    if not key then
+        return nil
     end
-    if GetMinimapZoneText then
-        candidates[#candidates + 1] = GetMinimapZoneText()
+    if bg.subzoneLookup[key] then
+        return bg.subzoneLookup[key]
     end
-
-    for _, raw in ipairs(candidates) do
-        local key = GetTrimmedLower(raw)
-        if key then
-            if bg.subzoneLookup[key] then
-                return bg.subzoneLookup[key], raw
-            end
-            for aliasKey, zone in pairs(bg.subzoneLookup) do
-                if aliasKey ~= "" and key:find(aliasKey, 1, true) then
-                    return zone, raw
-                end
-            end
+    for aliasKey, zone in pairs(bg.subzoneLookup) do
+        if aliasKey ~= "" and key:find(aliasKey, 1, true) then
+            return zone
         end
     end
-    return nil, candidates[1] or ""
+    return nil
 end
 
-local function IsSpawnSubzone(bg)
+local function MatchBySubzone(bg, subText, miniText)
+    local zone = MatchSingleSubzone(bg, subText)
+    if zone then
+        return zone, subText or ""
+    end
+    zone = MatchSingleSubzone(bg, miniText)
+    if zone then
+        return zone, miniText or ""
+    end
+    return nil, subText or ""
+end
+
+local function IsSpawnSubzone(bg, subText, miniText)
     if not bg or not bg.spawnLookup then
         return false
     end
-    local candidates = {}
-    if GetSubZoneText then
-        candidates[#candidates + 1] = GetSubZoneText()
+    local subKey = GetTrimmedLower(subText)
+    if subKey and bg.spawnLookup[subKey] then
+        return true
     end
-    if GetMinimapZoneText then
-        candidates[#candidates + 1] = GetMinimapZoneText()
-    end
-
-    for _, raw in ipairs(candidates) do
-        local key = GetTrimmedLower(raw)
-        if key and bg.spawnLookup[key] then
-            return true
-        end
+    local miniKey = GetTrimmedLower(miniText)
+    if miniKey and bg.spawnLookup[miniKey] then
+        return true
     end
     return false
 end
@@ -150,20 +146,22 @@ function Locator.ResolveContext()
     local BG = ns.Battlegrounds
     local inBG = Locator.IsInBattleground()
     local bg, mapID = Locator.GetActiveBattleground()
+    local subText = GetSubZoneText and GetSubZoneText() or ""
+    local miniText = GetMinimapZoneText and GetMinimapZoneText() or ""
 
     if not bg then
         if inBG then
-            return nil, nil, "unknown_bg", mapID, nil, nil, GetSubZoneText and GetSubZoneText() or "", true
+            return nil, nil, "unknown_bg", mapID, nil, nil, subText, true
         end
         local db = ns.db
         local previewId = db and db.previewBG or "AB"
         local previewBG = BG.GetById(previewId) or BG.GetById("AB")
-        return previewBG, BG.GetDefaultZone(previewBG), "preview", mapID, nil, nil, GetSubZoneText and GetSubZoneText() or "", false
+        return previewBG, BG.GetDefaultZone(previewBG), "preview", mapID, nil, nil, subText, false
     end
 
     local lookupMapID = mapID or bg.uiMapID
     local px, py = Locator.GetPlayerMapPosition(lookupMapID)
-    local subzoneZone, rawSubzone = MatchBySubzone(bg)
+    local subzoneZone, rawSubzone = MatchBySubzone(bg, subText, miniText)
 
     -- Prefer exact named subzone matches when standing inside a base/flag room
     if subzoneZone and not subzoneZone.manualOnly then
@@ -174,7 +172,7 @@ function Locator.ResolveContext()
     end
 
     -- Spawn rooms never count as a callable base; clear any previous sticky base
-    if IsSpawnSubzone(bg) then
+    if IsSpawnSubzone(bg, subText, miniText) then
         if ns.state then
             ns.state.lastRealZoneId = nil
         end

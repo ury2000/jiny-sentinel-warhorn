@@ -859,7 +859,7 @@ function ActionBar.SetCombatState(inCombat)
     UpdateLayout()
 end
 
-function ActionBar.UpdateSecureAttributes()
+function ActionBar.UpdateSecureAttributes(cachedBg, cachedAutoZone, hasContext)
     if not bar then
         return
     end
@@ -890,7 +890,12 @@ function ActionBar.UpdateSecureAttributes()
     -- Resolve BG zone and chat channel once instead of per button
     local db = ns.db or {}
     local useShort = db.useShortNames ~= false
-    local bg, autoZone = ns.Locator.ResolveContext()
+    local bg, autoZone
+    if hasContext then
+        bg, autoZone = cachedBg, cachedAutoZone
+    else
+        bg, autoZone = ns.Locator.ResolveContext()
+    end
     local targetZone = ns.Locator.GetTargetZone(bg, autoZone)
     local zoneLabel = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, useShort) or nil
     local channel = (db.channel ~= "LOCAL") and ns.Announcer.ResolveChatChannel() or nil
@@ -938,9 +943,8 @@ function ActionBar.Refresh()
     bar:SetScale(tonumber(db.scale) or 1.0)
     bar:SetAlpha(tonumber(db.alpha) or 1.0)
 
-    ActionBar.UpdateSecureAttributes()
-
     local bg, autoZone, method = ns.Locator.ResolveContext()
+    ActionBar.UpdateSecureAttributes(bg, autoZone, true)
     local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
     local isUnknown = (targetZone == nil)
     local isSticky = (not isManual) and (method == "sticky")
