@@ -107,6 +107,23 @@ function SentinelWarhorn_OnAddonCompartmentLeave()
     end
 end
 
+local function SyncSubzoneAndPin()
+    if InCombatLockdown and InCombatLockdown() then
+        return
+    end
+    local _, autoZone, method = ns.Locator.ResolveContext()
+    if method == "subzone" and autoZone and autoZone.id then
+        if autoZone.id ~= ns.state.lastAutoSubzoneId then
+            if ns.state.manualZoneId then
+                ns.Locator.ClearManualOverride()
+            end
+            ns.state.lastAutoSubzoneId = autoZone.id
+        end
+    elseif method == "spawn" then
+        ns.state.lastAutoSubzoneId = nil
+    end
+end
+
 local function HandleZoneUpdate()
     local activeBG = ns.Locator.GetActiveBattleground()
     local newBGId = activeBG and activeBG.id or nil
@@ -118,18 +135,8 @@ local function HandleZoneUpdate()
         if newBGId then
             ns.state.forceHidden = false
         end
-    elseif newBGId and (not InCombatLockdown or not InCombatLockdown()) then
-        local _, autoZone, method = ns.Locator.ResolveContext()
-        if method == "subzone" and autoZone and autoZone.id then
-            if autoZone.id ~= ns.state.lastAutoSubzoneId then
-                if ns.state.manualZoneId then
-                    ns.Locator.ClearManualOverride()
-                end
-                ns.state.lastAutoSubzoneId = autoZone.id
-            end
-        elseif method == "spawn" then
-            ns.state.lastAutoSubzoneId = nil
-        end
+    elseif newBGId then
+        SyncSubzoneAndPin()
     end
     ns.ActionBar.Refresh()
 end
@@ -211,6 +218,9 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
             ns.OptionsPanel.RefreshIfShown()
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if ns.Locator.IsInBattleground() then
+            SyncSubzoneAndPin()
+        end
         if ns.ActionBar and ns.ActionBar.SetCombatState then
             ns.ActionBar.SetCombatState(false)
         end
@@ -243,8 +253,9 @@ eventFrame:SetScript("OnUpdate", function(_, elapsed)
     end
     tickerAccum = 0
 
-    -- Refresh live coordinates continuously while inside a BG (paused in combat)
+    -- Refresh live subzone detection continuously while inside a BG (paused in combat)
     if (not InCombatLockdown or not InCombatLockdown()) and ns.Locator.IsInBattleground() then
+        SyncSubzoneAndPin()
         ns.ActionBar.Refresh()
     end
 end)
