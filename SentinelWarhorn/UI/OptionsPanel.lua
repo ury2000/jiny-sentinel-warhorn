@@ -635,9 +635,6 @@ function OptionsPanel.Create()
                 ns.OmwSlot.Refresh()
             end
         end, 16, y)
-    y = CreateCheckbox(content, L.OPT_USE_SHORT, L.OPT_USE_SHORT_DESC,
-        function() return ns.db.useShortNames end,
-        function(v) ns.db.useShortNames = v end, 16, y)
 
     y = y - 6
 

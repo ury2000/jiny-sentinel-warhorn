@@ -168,8 +168,7 @@ end
 function Announcer.GetPreviewMessage(kind, count)
     local bg, autoZone = ns.Locator.ResolveContext()
     local targetZone = ns.Locator.GetTargetZone(bg, autoZone)
-    local useShort = not ns.db or ns.db.useShortNames ~= false
-    local zoneLabel = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, useShort) or ns.L.UNKNOWN_ZONE
+    local zoneLabel = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, true) or ns.L.UNKNOWN_ZONE
     return Announcer.FormatMessage(kind, zoneLabel, count)
 end
 
@@ -281,8 +280,7 @@ function Announcer.Send(kind, count, explicitZoneId)
         return false
     end
 
-    local useShort = db.useShortNames ~= false
-    local zoneLabel = ns.Battlegrounds.GetZoneLabel(targetZone, useShort)
+    local zoneLabel = ns.Battlegrounds.GetZoneLabel(targetZone, true)
     local message = Announcer.FormatMessage(kind, zoneLabel, count)
 
     if message == "" then

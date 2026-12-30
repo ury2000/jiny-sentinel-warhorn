@@ -6,7 +6,6 @@ local DEFAULTS = {
     showClear = true,
     enableOmw = false,
     inputMode = false,
-    useShortNames = true,
     channel = "AUTO",
     previewBG = "AB",
     scale = 1.0,
@@ -80,8 +79,7 @@ end
 function SentinelWarhorn_CycleZone()
     local nextZone = ns.Locator.CycleZone()
     if nextZone then
-        local useShort = not ns.db or ns.db.useShortNames ~= false
-        local label = ns.Battlegrounds.GetZoneLabel(nextZone, useShort)
+        local label = ns.Battlegrounds.GetZoneLabel(nextZone, true)
         ns.Print(label .. " - " .. (nextZone.name or label))
     end
 end
