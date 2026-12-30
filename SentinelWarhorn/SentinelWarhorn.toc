@@ -4,7 +4,7 @@
 ## Notes-esES: Anuncios rapidos en ingles de enemigos entrantes en Battlegrounds de WoW Classic Forever (AB, WSG, Islas Lanza Negra, AV).
 ## Notes-esMX: Anuncios rapidos en ingles de enemigos entrantes en Battlegrounds de WoW Classic Forever (AB, WSG, Islas Lanza Negra, AV).
 ## Author: JINY Suite
-## Version: 1.0.0
+## Version: 1.1.0
 ## SavedVariables: SentinelWarhornDB
 ## IconTexture: Interface\AddOns\SentinelWarhorn\Assets\SentinelWarhornIcon
 ## AddonCompartmentFunc: SentinelWarhorn_OnAddonCompartmentClick
