@@ -373,7 +373,7 @@ function Detector.MarkSent(msg)
 end
 
 local function ProcessIncoming(rawMsg, senderGUID, bgOverride, zoneOverride)
-    if not ns.db or ns.db.enableOmw == false then
+    if not ns.db or ns.db.enableOmw ~= true then
         return "DISABLED", nil, nil
     end
     if senderGUID and UnitGUID and senderGUID == UnitGUID("player") then
@@ -426,7 +426,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, _, _, _, _, _, _, _, _,
 end)
 
 function Detector.SyncEvents()
-    local shouldListen = (ns.db and ns.db.enableOmw ~= false)
+    local shouldListen = (ns.db and ns.db.enableOmw == true)
         and (ns.Locator and ns.Locator.IsInBattleground())
 
     if shouldListen and not eventsRegistered then
@@ -447,7 +447,7 @@ function Detector.SyncEvents()
         eventsRegistered = false
         Detector.ClearAlert("left_bg")
     elseif not shouldListen then
-        if activeAlert and (not ns.db or ns.db.enableOmw == false) then
+        if activeAlert and (not ns.db or ns.db.enableOmw ~= true) then
             Detector.ClearAlert("disabled")
         end
     end

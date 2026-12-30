@@ -3,9 +3,59 @@ local ADDON, ns = ...
 local OmwSlot = {}
 ns.OmwSlot = OmwSlot
 
-local SLOT_H = 26
-local MOUNT_ICON = "Interface\\Icons\\Ability_Mount_RidingHorse"
-local ICON_SIZE = 14
+local SLOT_H = 24
+local DEFAULT_MOUNT_ICON = "Interface\\Icons\\Ability_Mount_RidingHorse"
+local ICON_SIZE = 13
+
+local function GetBarVisuals(isForever)
+    local Theme = ns.Theme
+    if isForever then
+        return { 0.055, 0.051, 0.047, 0.82 }, { 0.43, 0.41, 0.36, 1.0 }, 26, 4
+    end
+    return Theme.C.bgWindow, Theme.C.borderWindow, 24, 6
+end
+
+local function ApplyMonochromeIcon(tex, color, alpha)
+    if not tex then
+        return
+    end
+    tex:SetTexture(GetMountIcon())
+    -- Tight crop removes Blizzard's square icon bezel
+    tex:SetTexCoord(0.14, 0.86, 0.14, 0.86)
+    if tex.SetDesaturated then
+        tex:SetDesaturated(true)
+    end
+    local r, g, b = ns.Theme.UnpackRGBA(color, 0.55, 0.62, 0.71, 1)
+    tex:SetVertexColor(r, g, b, alpha or 0.9)
+end
+
+local RACE_MOUNT_ICONS = {
+    Human    = "Interface\\Icons\\Ability_Mount_RidingHorse",
+    Dwarf    = "Interface\\Icons\\Ability_Mount_MountainRam",
+    NightElf = "Interface\\Icons\\Ability_Mount_JungleTiger",
+    Gnome    = "Interface\\Icons\\Ability_Mount_MechaStrider",
+    Orc      = "Interface\\Icons\\Ability_Mount_BlackDireWolf",
+    Scourge  = "Interface\\Icons\\Ability_Mount_UndeadHorse",
+    Undead   = "Interface\\Icons\\Ability_Mount_UndeadHorse",
+    Tauren   = "Interface\\Icons\\Ability_Mount_Kodo_01",
+    Troll    = "Interface\\Icons\\Ability_Mount_Raptor",
+}
+
+local function GetMountIcon()
+    if UnitRace then
+        local _, raceFile = UnitRace("player")
+        if raceFile and RACE_MOUNT_ICONS[raceFile] then
+            return RACE_MOUNT_ICONS[raceFile]
+        end
+    end
+    if UnitFactionGroup then
+        local faction = UnitFactionGroup("player")
+        if faction == "Horde" then
+            return "Interface\\Icons\\Ability_Mount_BlackDireWolf"
+        end
+    end
+    return DEFAULT_MOUNT_ICON
+end
 
 local container = nil
 local idleBtn = nil
@@ -92,7 +142,7 @@ local function ApplyVisualState()
     if not container then
         return
     end
-    local enabled = (not ns.db) or (ns.db.enableOmw ~= false)
+    local enabled = (ns.db and ns.db.enableOmw == true) and true or false
     if not enabled then
         StopTtlAnimation()
         idleBtn:Hide()
@@ -104,7 +154,21 @@ local function ApplyVisualState()
     container:Show()
     local Theme = ns.Theme
     local isForever = ns.db and ns.db.barStyle == "forever"
+    local barBg, barBorder, slotH, gapY = GetBarVisuals(isForever)
     local alert = ns.Detector and ns.Detector.GetActiveAlert and ns.Detector.GetActiveAlert() or nil
+
+    -- Align right edge flush with main bar outer border + consistent vertical gap
+    local parentBar = container:GetParent()
+    if parentBar then
+        container:ClearAllPoints()
+        container:SetPoint("TOPRIGHT", parentBar, "BOTTOMRIGHT", 0, -gapY)
+    end
+
+    -- Match main bar exact background, opacity, and 1px border
+    idleBtn:SetBackdropColor(Theme.UnpackRGBA(barBg))
+    idleBtn:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
+    activePill:SetBackdropColor(Theme.UnpackRGBA(barBg))
+    activePill:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
 
     ApplyGloss(idleBtn, isForever)
     ApplyGloss(activePill, isForever)
@@ -118,19 +182,20 @@ local function ApplyVisualState()
         activeBtn._omwMsg = msg
         activeBtn._rawAlert = alert.rawMsg or ""
 
+        ApplyMonochromeIcon(leftIcon, Theme.C.omwTextActive, 0.95)
         leftZoneText:SetText(alert.zoneLabel .. " ·")
         local zoneW = math.ceil((leftZoneText:GetStringWidth() or 24) + 2)
         leftZoneText:SetWidth(zoneW)
         local chevW = math.ceil((leftChevron:GetStringWidth() or 12) + 2)
-        leftFloat:SetSize(chevW + 4 + ICON_SIZE + 5 + zoneW, SLOT_H)
+        leftFloat:SetSize(chevW + 4 + ICON_SIZE + 5 + zoneW, slotH)
 
-        local activeLabelW = math.ceil((activeBtn.label:GetStringWidth() or 28) + 6)
-        local btnW = math.max(32, activeLabelW)
-        activeBtn:SetSize(btnW, SLOT_H)
-        local pillW = 8 + btnW + 4 + 16 + 6
-        activePill:SetSize(pillW, SLOT_H)
-        activeWrap:SetSize(leftFloat:GetWidth() + 6 + pillW, SLOT_H)
-        container:SetSize(activeWrap:GetWidth(), SLOT_H)
+        local activeLabelW = math.ceil((activeBtn.label:GetStringWidth() or 28) + 4)
+        local btnW = math.max(30, activeLabelW)
+        activeBtn:SetSize(btnW, slotH)
+        local pillW = 10 + btnW + 5 + 14 + 8
+        activePill:SetSize(pillW, slotH)
+        activeWrap:SetSize(leftFloat:GetWidth() + 6 + pillW, slotH)
+        container:SetSize(activeWrap:GetWidth(), slotH)
 
         StartTtlAnimation(alert.duration)
     else
@@ -142,10 +207,11 @@ local function ApplyVisualState()
         SetSecureMacro(idleBtn, msg)
         idleBtn._omwMsg = msg
 
+        ApplyMonochromeIcon(idleBtn.icon, Theme.C.omwTextIdle, 0.85)
         local labelW = math.ceil((idleBtn.label:GetStringWidth() or 28) + 2)
         local w = 10 + ICON_SIZE + 6 + labelW + 10
-        idleBtn:SetSize(w, SLOT_H)
-        container:SetSize(w, SLOT_H)
+        idleBtn:SetSize(w, slotH)
+        container:SetSize(w, slotH)
     end
 end
 
@@ -194,23 +260,27 @@ function OmwSlot.Create(parentBar)
     local idleIcon = idleBtn:CreateTexture(nil, "ARTWORK")
     idleIcon:SetSize(ICON_SIZE, ICON_SIZE)
     idleIcon:SetPoint("LEFT", idleBtn, "LEFT", 10, 0)
-    idleIcon:SetTexture(MOUNT_ICON)
+    idleIcon:SetTexture(GetMountIcon())
     idleIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     idleIcon:SetAlpha(0.80)
     idleBtn.icon = idleIcon
 
     idleBtn.label = idleBtn:CreateFontString(nil, "OVERLAY")
-    idleBtn.label:SetFontObject(fonts.zone)
+    idleBtn.label:SetFontObject(fonts.small)
+    idleBtn.label:SetShadowOffset(1, -1)
+    idleBtn.label:SetShadowColor(0, 0, 0, 0.9)
     idleBtn.label:SetPoint("LEFT", idleIcon, "RIGHT", 6, 0)
     idleBtn.label:SetText(L.BTN_OMW)
     idleBtn.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextIdle))
 
     idleBtn:SetScript("OnEnter", function(self)
+        local isForever = ns.db and ns.db.barStyle == "forever"
         local st = Theme.ButtonStyles.omwIdle
+        local _, barBorder = GetBarVisuals(isForever)
         self:SetBackdropColor(Theme.UnpackRGBA(st.hoverBg))
-        self:SetBackdropBorderColor(Theme.UnpackRGBA(st.hoverBorder))
+        self:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
         self.label:SetTextColor(Theme.UnpackRGBA(st.hoverText))
-        idleIcon:SetAlpha(1.0)
+        ApplyMonochromeIcon(idleIcon, st.hoverText, 1.0)
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:SetText(string.format(L.TT_OMW_IDLE, self._omwMsg or "omw"), 1, 1, 1, 1, true)
@@ -218,10 +288,12 @@ function OmwSlot.Create(parentBar)
         end
     end)
     idleBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(Theme.UnpackRGBA(Theme.C.omwBg))
-        self:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.omwBorder))
+        local isForever = ns.db and ns.db.barStyle == "forever"
+        local barBg, barBorder = GetBarVisuals(isForever)
+        self:SetBackdropColor(Theme.UnpackRGBA(barBg))
+        self:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
         self.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextIdle))
-        idleIcon:SetAlpha(0.80)
+        ApplyMonochromeIcon(idleIcon, Theme.C.omwTextIdle, 0.85)
         if GameTooltip then
             GameTooltip:Hide()
         end
@@ -254,22 +326,26 @@ function OmwSlot.Create(parentBar)
     Theme.ApplyBackdrop(activePill, Theme.C.omwBg, Theme.C.omwBorder, 1)
 
     activeBtn = CreateFrame("Button", "SentinelWarhornOmwActiveBtn", activePill, "SecureActionButtonTemplate")
-    activeBtn:SetSize(34, SLOT_H)
-    activeBtn:SetPoint("LEFT", activePill, "LEFT", 8, 0)
+    activeBtn:SetSize(32, SLOT_H)
+    activeBtn:SetPoint("LEFT", activePill, "LEFT", 10, 0)
     activeBtn:RegisterForClicks("LeftButtonUp", "LeftButtonDown", "RightButtonUp")
     if activeBtn.SetAttribute then
         activeBtn:SetAttribute("useOnKeyDown", false)
     end
     activeBtn.label = activeBtn:CreateFontString(nil, "OVERLAY")
-    activeBtn.label:SetFontObject(fonts.zone)
+    activeBtn.label:SetFontObject(fonts.small)
+    activeBtn.label:SetShadowOffset(1, -1)
+    activeBtn.label:SetShadowColor(0, 0, 0, 0.9)
     activeBtn.label:SetPoint("CENTER", activeBtn, "CENTER", 0, 0)
     activeBtn.label:SetText(L.BTN_OMW)
     activeBtn.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextActive))
 
     activeBtn:SetScript("OnEnter", function(self)
+        local isForever = ns.db and ns.db.barStyle == "forever"
         local st = Theme.ButtonStyles.omwActive
+        local _, barBorder = GetBarVisuals(isForever)
         activePill:SetBackdropColor(Theme.UnpackRGBA(st.hoverBg))
-        activePill:SetBackdropBorderColor(Theme.UnpackRGBA(st.hoverBorder))
+        activePill:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
         self.label:SetTextColor(Theme.UnpackRGBA(st.hoverText))
         if GameTooltip then
             GameTooltip:SetOwner(activePill, "ANCHOR_BOTTOM")
@@ -278,8 +354,10 @@ function OmwSlot.Create(parentBar)
         end
     end)
     activeBtn:SetScript("OnLeave", function(self)
-        activePill:SetBackdropColor(Theme.UnpackRGBA(Theme.C.omwBg))
-        activePill:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.omwBorder))
+        local isForever = ns.db and ns.db.barStyle == "forever"
+        local barBg, barBorder = GetBarVisuals(isForever)
+        activePill:SetBackdropColor(Theme.UnpackRGBA(barBg))
+        activePill:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
         self.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextActive))
         if GameTooltip then
             GameTooltip:Hide()
@@ -373,12 +451,14 @@ function OmwSlot.Create(parentBar)
     leftIcon = leftFloat:CreateTexture(nil, "ARTWORK")
     leftIcon:SetSize(ICON_SIZE, ICON_SIZE)
     leftIcon:SetPoint("LEFT", leftChevron, "RIGHT", 4, 0)
-    leftIcon:SetTexture(MOUNT_ICON)
+    leftIcon:SetTexture(GetMountIcon())
     leftIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     leftIcon:SetAlpha(0.95)
 
     leftZoneText = leftFloat:CreateFontString(nil, "OVERLAY")
-    leftZoneText:SetFontObject(fonts.zone)
+    leftZoneText:SetFontObject(fonts.small)
+    leftZoneText:SetShadowOffset(1, -1)
+    leftZoneText:SetShadowColor(0, 0, 0, 0.9)
     leftZoneText:SetPoint("LEFT", leftIcon, "RIGHT", 5, 0)
     leftZoneText:SetText("")
     leftZoneText:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextActive))

@@ -625,7 +625,7 @@ function OptionsPanel.Create()
         function() return ns.db.showClear end,
         function(v) ns.db.showClear = v end, 16, y)
     y = CreateCheckbox(content, L.OPT_ENABLE_OMW, L.OPT_ENABLE_OMW_DESC,
-        function() return ns.db.enableOmw ~= false end,
+        function() return ns.db.enableOmw == true end,
         function(v)
             ns.db.enableOmw = v
             if ns.Detector and ns.Detector.SyncEvents then
