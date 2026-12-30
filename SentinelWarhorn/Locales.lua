@@ -24,6 +24,7 @@ if isES then
     L.BTN_INC_BIG = "+"
     L.BTN_CLEAR = "SAFE"
     L.BTN_CLEAR_COMBAT = "CLEAR"
+    L.BTN_OMW = "OMW"
     L.BTN_HELP = "! HELP"
     L.BTN_SEND = "SEND"
 
@@ -41,6 +42,9 @@ if isES then
     L.TT_INC_FMT = "Anunciar: %s"
     L.TT_HELP = "Pedir ayuda (combate): %s"
     L.TT_SEND_CUSTOM = "Anunciar cantidad escrita: %s"
+    L.TT_OMW_IDLE = "Anunciar: %s\nSin alerta activa."
+    L.TT_OMW_ACTIVE = "Anunciar: %s\nDetectado: %s\nClick derecho o X para descartar."
+    L.TT_OMW_CLOSE = "Descartar alerta OMW"
     L.TT_COMPARTMENT = "Sentinel Warhorn\nClick izquierdo: mostrar/ocultar barra\nClick derecho: abrir opciones"
 
     L.BIND_INC_1 = "Anunciar +1 enemigo"
@@ -76,6 +80,8 @@ if isES then
     L.OPT_INPUT_MODE_DESC = "Fuera de combate, cambia [1][2][3][+] por una casilla numérica y el botón [SEND]."
     L.OPT_SHOW_CLEAR = "Mostrar botón [SAFE]"
     L.OPT_SHOW_CLEAR_DESC = "Añade un botón para avisar que la base está despejada (fuera de combate)."
+    L.OPT_ENABLE_OMW = "Activar botón OMW (detección automática)"
+    L.OPT_ENABLE_OMW_DESC = "Muestra el botón OMW bajo la barra y detecta avisos de ayuda en otras bases por chat de BG."
     L.OPT_USE_SHORT = "Usar nombres cortos de bases"
     L.OPT_USE_SHORT_DESC = "Envía siglas rápidas como LM, ST o GM en lugar del nombre completo."
     L.OPT_CHANNEL = "Dónde enviar los avisos"
@@ -170,6 +176,7 @@ else
     L.BTN_INC_BIG = "+"
     L.BTN_CLEAR = "SAFE"
     L.BTN_CLEAR_COMBAT = "CLEAR"
+    L.BTN_OMW = "OMW"
     L.BTN_HELP = "! HELP"
     L.BTN_SEND = "SEND"
 
@@ -187,6 +194,9 @@ else
     L.TT_INC_FMT = "Announce: %s"
     L.TT_HELP = "Call for help (combat): %s"
     L.TT_SEND_CUSTOM = "Announce typed count: %s"
+    L.TT_OMW_IDLE = "Announce: %s\nNo active alert."
+    L.TT_OMW_ACTIVE = "Announce: %s\nDetected: %s\nRight-click or X to dismiss."
+    L.TT_OMW_CLOSE = "Dismiss OMW alert"
     L.TT_COMPARTMENT = "Sentinel Warhorn\nLeft-click: toggle bar\nRight-click: open options"
 
     L.BIND_INC_1 = "Announce +1 enemy"
@@ -222,6 +232,8 @@ else
     L.OPT_INPUT_MODE_DESC = "Out of combat, replaces [1][2][3][+] with a number box and a [SEND] button."
     L.OPT_SHOW_CLEAR = "Show [SAFE] button"
     L.OPT_SHOW_CLEAR_DESC = "Adds a button to call out that the base is safe (out of combat)."
+    L.OPT_ENABLE_OMW = "Enable OMW button (auto-detect)"
+    L.OPT_ENABLE_OMW_DESC = "Shows the OMW button below the bar and detects incoming/help callouts for other bases in BG chat."
     L.OPT_USE_SHORT = "Use short base names"
     L.OPT_USE_SHORT_DESC = "Sends quick abbreviations like LM, ST, or GM instead of the full name."
     L.OPT_CHANNEL = "Where to send callouts"

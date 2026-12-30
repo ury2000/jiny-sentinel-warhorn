@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Overlay Toolbar & OMW Pill Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #12181f 0%, #1a222c 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* Subtle dashed guide overlay when enabled */
+    .guide-active .guide-left {
+      outline: 1px dashed rgba(255, 255, 255, 0.55);
+      outline-offset: 2px;
+      position: relative;
+    }
+    .guide-active .guide-left::after {
+      content: 'transparent / sin borde';
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .guide-active .guide-right {
+      outline: 1px dashed rgba(196, 181, 253, 0.7);
+      outline-offset: 2px;
+      position: relative;
+    }
+    .guide-active .guide-right::after {
+      content: 'btn con fondo';
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      color: rgba(196, 181, 253, 0.85);
+    }
+
+    /* Smooth toolbar button hover */
+    .tb-btn {
+      transition: filter 150ms ease, transform 120ms ease;
+    }
+    .tb-btn:hover {
+      filter: brightness(1.18);
+    }
+    .tb-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-8 select-none">
+
+  <!-- Main Showcase Container -->
+  <div class="w-full max-w-2xl flex flex-col items-center gap-12">
+
+    <!-- Overlay Stage -->
+    <div id="overlay-stage" class="w-full flex flex-col items-center justify-center py-14 px-4 rounded-xl bg-[#0b1016]/40 border border-white/5 shadow-2xl">
+      <div class="flex flex-col items-end gap-2">
+
+        <!-- TOP BAR (Main Toolbar) -->
+        <div
+          class="flex items-center gap-2 px-2.5 py-1.5 rounded-[4px]"
+          style="background-color: #0f141c; border: 1px solid #222b38;"
+          role="toolbar"
+          aria-label="Overlay main toolbar"
+        >
+          <!-- Left drag handle: 2x4 grid of muted grey dots -->
+          <div class="grid grid-cols-2 gap-[3px] px-1.5 cursor-grab active:cursor-grabbing opacity-60 hover:opacity-90 transition-opacity" title="Arrastrar barra">
+            <span class="w-[3px] h-[3px] rounded-full bg-[#6b7a90]"></span>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#6b7a90]"></span>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#6b7a90]"></span>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#6b7a90]"></span>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#6b7a90]"></span>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#6b7a90]"></span>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#6b7a90]"></span>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#6b7a90]"></span>
+          </div>
+
+          <!-- Button "LM" -->
+          <button
+            type="button"
+            class="tb-btn h-10 px-6 rounded-[3px] text-[15px] font-bold tracking-wide"
+            style="background-color: #131c24; border: 1px solid #2c6e7a; color: #4cd4e8;"
+          >
+            LM
+          </button>
+
+          <!-- Vertical thin divider line -->
+          <div class="w-[1px] h-7 bg-[#2a3444] mx-1"></div>
+
+          <!-- Button "1" -->
+          <button
+            type="button"
+            class="tb-btn w-11 h-10 rounded-[3px] text-[16px] font-bold"
+            style="background-color: #121c29; border: 1px solid #2a4c6e; color: #66c2ff;"
+          >
+            1
+          </button>
+
+          <!-- Button "2" -->
+          <button
+            type="button"
+            class="tb-btn w-11 h-10 rounded-[3px] text-[16px] font-bold"
+            style="background-color: #2e210a; border: 1px solid #8c6216; color: #ffbf26;"
+          >
+            2
+          </button>
+
+          <!-- Button "3" -->
+          <button
+            type="button"
+            class="tb-btn w-11 h-10 rounded-[3px] text-[16px] font-bold"
+            style="background-color: #2e190a; border: 1px solid #8c4a16; color: #ff8533;"
+          >
+            3
+          </button>
+
+          <!-- Button "+" -->
+          <button
+            type="button"
+            class="tb-btn w-11 h-10 rounded-[3px] text-[17px] font-bold"
+            style="background-color: #2e1018; border: 1px solid #8c263e; color: #ff758f;"
+          >
+            +
+          </button>
+
+          <!-- Button "SAFE" -->
+          <button
+            type="button"
+            class="tb-btn h-10 px-4 rounded-[3px] text-[14px] font-bold tracking-wide"
+            style="background-color: #0a261c; border: 1px solid #1e6e50; color: #47e6a1;"
+          >
+            SAFE
+          </button>
+        </div>
+
+        <!-- BOTTOM-RIGHT OMW PILL / PANEL -->
+        <div id="omw-container" class="flex items-center justify-end h-9 min-h-[36px]">
+
+          <!-- STATE 1: CON EVENTO (ACTIVO) -->
+          <div id="omw-active" class="flex items-center gap-2 transition-all duration-200">
+            <!-- Left part: NO background, NO border, floating cleanly -->
+            <div class="guide-left flex items-center gap-2 px-1 py-1 bg-transparent border-none">
+              <!-- Double chevron >> -->
+              <svg class="w-3.5 h-3.5 text-[#5c6e82]/80" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 3.5L8.5 8L4 12.5" />
+                <path d="M8.5 3.5L13 8L8.5 12.5" />
+              </svg>
+
+              <!-- Small mount / boar silhouette icon -->
+              <svg class="w-4 h-4 text-[#8ea4bc]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M18.5 8.5c-1.1 0-2-.4-2.8-1-.9-.7-2-1-3.2-1H9.8c-1.4 0-2.6.6-3.4 1.6L5 9.8c-.4.5-.6 1.2-.5 1.9l.2 1.3-1.4 1.1c-.4.3-.4.9 0 1.2.2.2.5.3.8.2l1.6-.4.5 1.9c.1.5.6.8 1.1.8h.8c.5 0 .9-.3 1-.8l.5-2h3.4l.6 2c.1.5.6.8 1.1.8h.8c.5 0 1-.4 1.1-.9l.5-2.6c1.2-.3 2.2-1.1 2.7-2.2l.4-.8c.4-.8.1-1.8-.7-2.2-.4-.2-.8-.3-1.1-.3zM19 10.7c-.2.4-.7.6-1.1.4-.4-.2-.6-.7-.4-1.1.2-.4.7-.6 1.1-.4.4.2.6.7.4 1.1z"/>
+              </svg>
+
+              <!-- ST · text in bright yellow -->
+              <span class="text-[13px] font-bold tracking-wider leading-none" style="color: #facc15;">
+                ST &middot;
+              </span>
+            </div>
+
+            <!-- Right part: Solid button preserving dark bg & subtle border -->
+            <div
+              class="guide-right flex items-center gap-2.5 h-8 px-3 rounded-[3px] shadow-sm"
+              style="background-color: #141b26; border: 1px solid #283446;"
+            >
+              <span class="text-[13px] font-bold tracking-wider leading-none" style="color: #facc15;">
+                OMW
+              </span>
+              <button
+                id="btn-close-omw"
+                type="button"
+                class="flex items-center justify-center w-4 h-4 text-[#708299] hover:text-white transition-colors rounded"
+                title="Cerrar evento (pasar a Sin evento)"
+                aria-label="Cerrar evento"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M4 4L12 12M12 4L4 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- STATE 2: SIN EVENTO (INACTIVO) -->
+          <button
+            id="omw-inactive"
+            type="button"
+            class="hidden tb-btn items-center gap-2 h-8 px-3.5 rounded-[3px] shadow-sm"
+            style="background-color: #141b26; border: 1px solid #283446;"
+            title="Activar evento OMW"
+          >
+            <!-- Small mount / boar silhouette icon (muted grey-blue) -->
+            <svg class="w-4 h-4 text-[#7c90a6]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M18.5 8.5c-1.1 0-2-.4-2.8-1-.9-.7-2-1-3.2-1H9.8c-1.4 0-2.6.6-3.4 1.6L5 9.8c-.4.5-.6 1.2-.5 1.9l.2 1.3-1.4 1.1c-.4.3-.4.9 0 1.2.2.2.5.3.8.2l1.6-.4.5 1.9c.1.5.6.8 1.1.8h.8c.5 0 .9-.3 1-.8l.5-2h3.4l.6 2c.1.5.6.8 1.1.8h.8c.5 0 1-.4 1.1-.9l.5-2.6c1.2-.3 2.2-1.1 2.7-2.2l.4-.8c.4-.8.1-1.8-.7-2.2-.4-.2-.8-.3-1.1-.3zM19 10.7c-.2.4-.7.6-1.1.4-.4-.2-.6-.7-.4-1.1.2-.4.7-.6 1.1-.4.4.2.6.7.4 1.1z"/>
+            </svg>
+            <span class="text-[13px] font-semibold tracking-wider leading-none text-[#8c9eb5]">
+              OMW
+            </span>
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Controls Panel -->
+    <div class="w-full flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl bg-[#0f141c]/90 border border-[#222b38] shadow-lg">
+      <!-- State toggle buttons -->
+      <div class="flex items-center gap-2 p-1 rounded-lg bg-[#090d12] border border-[#1d2633]">
+        <button
+          id="ctrl-active"
+          type="button"
+          class="px-3.5 py-2 rounded-md text-xs font-semibold transition-all bg-[#283446] text-[#facc15] shadow"
+        >
+          Estado: Con evento (Activo)
+        </button>
+        <button
+          id="ctrl-inactive"
+          type="button"
+          class="px-3.5 py-2 rounded-md text-xs font-semibold transition-all text-[#7c90a6] hover:text-slate-200"
+        >
+          Estado: Sin evento (Inactivo)
+        </button>
+      </div>
+
+      <!-- Dashed alignment guide toggle -->
+      <button
+        id="ctrl-guide"
+        type="button"
+        class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium border border-[#2a3647] bg-[#141b26] text-slate-300 hover:bg-[#1b2432] transition-colors"
+      >
+        <span id="guide-dot" class="w-2 h-2 rounded-full bg-slate-500 transition-colors"></span>
+        Guía de alineación
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    const omwActive = document.getElementById('omw-active');
+    const omwInactive = document.getElementById('omw-inactive');
+    const btnCloseOmw = document.getElementById('btn-close-omw');
+
+    const ctrlActive = document.getElementById('ctrl-active');
+    const ctrlInactive = document.getElementById('ctrl-inactive');
+    const ctrlGuide = document.getElementById('ctrl-guide');
+    const guideDot = document.getElementById('guide-dot');
+    const overlayStage = document.getElementById('overlay-stage');
+
+    let isActive = true;
+    let showGuide = false;
+
+    function renderState() {
+      if (isActive) {
+        omwActive.classList.remove('hidden');
+        omwActive.classList.add('flex');
+        omwInactive.classList.add('hidden');
+        omwInactive.classList.remove('flex');
+
+        ctrlActive.className = 'px-3.5 py-2 rounded-md text-xs font-semibold transition-all bg-[#283446] text-[#facc15] shadow';
+        ctrlInactive.className = 'px-3.5 py-2 rounded-md text-xs font-semibold transition-all text-[#7c90a6] hover:text-slate-200';
+      } else {
+        omwActive.classList.add('hidden');
+        omwActive.classList.remove('flex');
+        omwInactive.classList.remove('hidden');
+        omwInactive.classList.add('flex');
+
+        ctrlInactive.className = 'px-3.5 py-2 rounded-md text-xs font-semibold transition-all bg-[#283446] text-slate-200 shadow';
+        ctrlActive.className = 'px-3.5 py-2 rounded-md text-xs font-semibold transition-all text-[#7c90a6] hover:text-[#facc15]';
+      }
+    }
+
+    function toggleGuide() {
+      showGuide = !showGuide;
+      overlayStage.classList.toggle('guide-active', showGuide);
+      if (showGuide) {
+        guideDot.classList.remove('bg-slate-500');
+        guideDot.classList.add('bg-violet-400');
+        ctrlGuide.classList.add('border-violet-400/50', 'text-white');
+      } else {
+        guideDot.classList.add('bg-slate-500');
+        guideDot.classList.remove('bg-violet-400');
+        ctrlGuide.classList.remove('border-violet-400/50', 'text-white');
+      }
+    }
+
+    ctrlActive.addEventListener('click', () => { isActive = true; renderState(); });
+    ctrlInactive.addEventListener('click', () => { isActive = false; renderState(); });
+    btnCloseOmw.addEventListener('click', () => { isActive = false; renderState(); });
+    omwInactive.addEventListener('click', () => { isActive = true; renderState(); });
+    ctrlGuide.addEventListener('click', toggleGuide);
+
+    // Initialize
+    renderState();
+  </script>
+</body>
+</html>

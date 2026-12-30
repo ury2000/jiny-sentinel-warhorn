@@ -137,6 +137,12 @@ Theme.C = {
     skyText       = Hex("38bdf8", 1.00),
     skyBg         = Hex("0d2230", 1.00),
     skyBorder     = Hex("1e4d6b", 1.00),
+    omwBg         = Hex("141b26", 0.96),
+    omwBorder     = Hex("283446", 1.00),
+    omwTextIdle   = Hex("8c9eb5", 1.00),
+    omwTextActive = Hex("facc15", 1.00),
+    omwChevron    = Hex("5c6e82", 0.90),
+    omwClose      = Hex("708299", 1.00),
     sep           = Hex("3b475e", 1.00),
 }
 
@@ -188,6 +194,14 @@ Theme.ButtonStyles = {
     clearCombat = {
         bg = Hex("423308"), border = Hex("facc15"), text = Hex("fef08a"),
         hoverBg = Hex("57430a"), hoverBorder = Hex("fde047"), hoverText = Hex("ffffff"),
+    },
+    omwIdle = {
+        bg = Hex("141b26"), border = Hex("283446"), text = Hex("8c9eb5"),
+        hoverBg = Hex("1c2636"), hoverBorder = Hex("3a4d68"), hoverText = Hex("e2e8f0"),
+    },
+    omwActive = {
+        bg = Hex("141b26"), border = Hex("283446"), text = Hex("facc15"),
+        hoverBg = Hex("1f2938"), hoverBorder = Hex("4c5f7a"), hoverText = Hex("fef08a"),
     },
     keyBind = {
         bg = Hex("101622"), border = Hex("273349"), text = Hex("cbd5e1"),

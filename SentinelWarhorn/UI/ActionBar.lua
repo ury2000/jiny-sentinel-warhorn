@@ -829,6 +829,9 @@ function ActionBar.Create()
 
     ActionBar.ApplyPosition()
     ActionBar.Refresh()
+    if ns.OmwSlot and ns.OmwSlot.Create then
+        ns.OmwSlot.Create(bar)
+    end
     return bar
 end
 
@@ -994,6 +997,10 @@ function ActionBar.Refresh()
         bar:Show()
     else
         bar:Hide()
+    end
+
+    if ns.OmwSlot and ns.OmwSlot.Refresh then
+        ns.OmwSlot.Refresh()
     end
 end
 

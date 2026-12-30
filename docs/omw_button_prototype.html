@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel Warhorn — Prototipo OMW (Slot Único IDLE ↔ ALERT)</title>
+<style>
+  /* Exact tokens ported from SentinelWarhorn/Theme.lua */
+  :root {
+    --bg-page: #070a10;
+    --bg-panel: #0d121c;
+    --border-panel: #202b3e;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --bg-window: rgba(11, 15, 23, 0.94);
+    --bg-card: rgba(19, 25, 36, 0.92);
+    --border-window: #242f42;
+    --sep: #3b475e;
+
+    --accent-hex: #2CB8C9;
+    --accent-text: #2CB8C9;
+    --accent-bg: #102a33;
+    --accent-border: #1e7380;
+
+    --inc1-bg: #10202b; --inc1-bd: #1e4d6b; --inc1-tx: #7dd3fc;
+    --inc1-hbg: #163042; --inc1-hbd: #2b6e99; --inc1-htx: #bae6fd;
+
+    --inc2-bg: #261c0a; --inc2-bd: #6b4f14; --inc2-tx: #fcd34d;
+    --inc2-hbg: #36270d; --inc2-hbd: #99701c; --inc2-htx: #fde68a;
+
+    --inc3-bg: #2b150c; --inc3-bd: #7c3a16; --inc3-tx: #fdba74;
+    --inc3-hbg: #3b1d10; --inc3-hbd: #aa4e1d; --inc3-htx: #fed7aa;
+
+    --big-bg: #361119; --big-bd: #9f1239; --big-tx: #fda4af;
+    --big-hbg: #4a1622; --big-hbd: #be123c; --big-htx: #ffe4e6;
+
+    --safe-bg: #0f251f; --safe-bd: #1f5e4b; --safe-tx: #6ee7b7;
+    --safe-hbg: #14332a; --safe-hbd: #2c856a; --safe-htx: #a7f3d0;
+
+    /* Combat CLEAR (clearCombat, commit 0aae6bd) */
+    --clearc-bg: #423308; --clearc-bd: #facc15; --clearc-tx: #fef08a;
+    --clearc-hbg: #57430a; --clearc-hbd: #fde047; --clearc-htx: #ffffff;
+
+    /* OMW semantic accent */
+    --omw-bg: #102133; --omw-bd: #296499; --omw-tx: #7dd3fc;
+    --omw-hbg: #17314d; --omw-hbd: #3d8bd1; --omw-htx: #e0f2fe;
+
+    --combat-bd: #c71f45;
+    --combat-bg: rgba(20, 10, 13, 0.90);
+
+    --forever-bg: rgba(14, 13, 12, 0.88);
+    --forever-bd: #6e695c;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px 20px 56px;
+    background:
+      radial-gradient(ellipse at top, rgba(44, 184, 201, 0.08), transparent 55%),
+      linear-gradient(180deg, #070a10 0%, #090e17 100%);
+    color: var(--text-primary);
+    font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .wrap {
+    max-width: 1060px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-panel);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .badge-tag {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--accent-bg);
+    border: 1px solid var(--accent-border);
+    color: var(--accent-text);
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-panel);
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel.accent { border-color: var(--accent-border); }
+  .panel-head {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sim-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-group label {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .seg {
+    display: inline-flex;
+    background: #080c13;
+    border: 1px solid #222e42;
+    border-radius: 4px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button, .sim-btn, select {
+    appearance: none;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .seg button:hover, .sim-btn:hover {
+    color: var(--text-primary);
+    background: #172030;
+  }
+  .seg button.active {
+    background: var(--accent-bg);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  select {
+    background: #080c13;
+    border: 1px solid #222e42;
+    color: var(--text-primary);
+    padding: 4px 8px;
+  }
+  .sim-btn {
+    background: #131c2b;
+    border-color: #26344d;
+    color: #cbd5e1;
+  }
+  .sim-btn.alert {
+    background: #1a2436;
+    border-color: #296499;
+    color: #7dd3fc;
+  }
+  .sim-btn.alert:hover {
+    background: #20314a;
+    border-color: #3d8bd1;
+    color: #e0f2fe;
+  }
+  .sim-btn.warn {
+    background: #29161c;
+    border-color: #7c2d36;
+    color: #fda4af;
+  }
+  .sim-btn.same {
+    background: #1e1d17;
+    border-color: #5c4e26;
+    color: #fde68a;
+  }
+  .sim-btn:active { transform: translate(1px, 1px); }
+
+  /* Preview Stage */
+  .stage {
+    position: relative;
+    min-height: 150px;
+    border-radius: 5px;
+    border: 1px solid #1b2434;
+    background:
+      radial-gradient(circle at 22% 70%, rgba(45, 74, 48, 0.30), transparent 45%),
+      radial-gradient(circle at 78% 30%, rgba(36, 56, 78, 0.30), transparent 50%),
+      linear-gradient(135deg, #101613 0%, #151c24 55%, #0e131a 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px;
+  }
+  .stage-label {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    font-size: 10px;
+    color: rgba(148, 163, 184, 0.6);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .stage-status {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-size: 10px;
+    color: rgba(148, 163, 184, 0.8);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* 1:1 WoW ActionBar Replica */
+  .bar-anchor {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .sw-bar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 6px;
+    gap: 7px;
+    background: var(--bg-window);
+    border: 1px solid var(--border-window);
+    user-select: none;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .sw-bar.forever {
+    height: 44px;
+    gap: 3px;
+    background: var(--forever-bg);
+    border: 1px solid var(--forever-bd);
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 10px rgba(0, 0, 0, 0.55);
+  }
+  .sw-bar.combat {
+    border-color: var(--combat-bd);
+    background: var(--combat-bg);
+  }
+
+  .sw-grip {
+    width: 12px;
+    height: 28px;
+    display: grid;
+    grid-template-columns: repeat(2, 2px);
+    grid-template-rows: repeat(3, 2px);
+    gap: 3px 2px;
+    align-content: center;
+    justify-content: center;
+    cursor: grab;
+    flex-shrink: 0;
+  }
+  .sw-grip span { width: 2px; height: 2px; background: #64748b; display: block; }
+
+  .sw-zone {
+    position: relative;
+    min-width: 46px;
+    height: 30px;
+    padding: 0 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-card);
+    border: 1px solid var(--accent-border);
+    color: var(--accent-text);
+    font-size: 11px;
+    font-weight: 700;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.9);
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+  .sw-bar.forever .sw-zone {
+    height: 34px;
+    border-radius: 2px;
+    border-color: #6b5e4c;
+    color: #d6b88e;
+    background: linear-gradient(180deg, #29231d 0%, #171411 100%);
+  }
+  .sw-bar.combat .sw-zone { border-color: var(--combat-bd); color: #fda4af; }
+
+  .sw-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--sep);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+  .sw-bar.forever .sw-sep { height: 26px; background: rgba(168, 158, 140, 0.32); }
+
+  .sw-actions {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .sw-bar.forever .sw-actions { gap: 3px; }
+
+  .sw-btn {
+    appearance: none;
+    position: relative;
+    height: 30px;
+    min-width: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.9);
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: background-color 0.08s, border-color 0.08s, color 0.08s;
+  }
+  .sw-btn:active { transform: translate(1px, 1px); }
+  .sw-bar.forever .sw-btn { height: 34px; min-width: 34px; border-radius: 2px; }
+  .sw-bar.forever .sw-btn::before,
+  .sw-bar.forever .sw-zone::before {
+    content: "";
+    position: absolute;
+    top: 1px; left: 1px; right: 1px;
+    height: 44%;
+    background: rgba(255, 255, 255, 0.10);
+    pointer-events: none;
+  }
+
+  .sw-btn.inc1 { background: var(--inc1-bg); border-color: var(--inc1-bd); color: var(--inc1-tx); }
+  .sw-btn.inc1:hover { background: var(--inc1-hbg); border-color: var(--inc1-hbd); color: var(--inc1-htx); }
+
+  .sw-btn.inc2 { background: var(--inc2-bg); border-color: var(--inc2-bd); color: var(--inc2-tx); }
+  .sw-btn.inc2:hover { background: var(--inc2-hbg); border-color: var(--inc2-hbd); color: var(--inc2-htx); }
+
+  .sw-btn.inc3 { background: var(--inc3-bg); border-color: var(--inc3-bd); color: var(--inc3-tx); }
+  .sw-btn.inc3:hover { background: var(--inc3-hbg); border-color: var(--inc3-hbd); color: var(--inc3-htx); }
+
+  .sw-btn.big { background: var(--big-bg); border-color: var(--big-bd); color: var(--big-tx); }
+  .sw-btn.big:hover { background: var(--big-hbg); border-color: var(--big-hbd); color: var(--big-htx); }
+
+  .sw-btn.safe {
+    min-width: 42px;
+    font-size: 10px;
+    background: var(--safe-bg); border-color: var(--safe-bd); color: var(--safe-tx);
+  }
+  .sw-btn.safe:hover { background: var(--safe-hbg); border-color: var(--safe-hbd); color: var(--safe-htx); }
+  .sw-bar.forever .sw-btn.safe { min-width: 46px; }
+
+  .sw-btn.clear-combat {
+    min-width: 42px;
+    padding: 0 4px;
+    font-size: 9.5px;
+    border-width: 2px;
+    background: var(--clearc-bg); border-color: var(--clearc-bd); color: var(--clearc-tx);
+  }
+  .sw-btn.clear-combat:hover { background: var(--clearc-hbg); border-color: var(--clearc-hbd); color: var(--clearc-htx); }
+  .sw-bar.forever .sw-btn.clear-combat { min-width: 46px; }
+
+  .sw-btn.send {
+    min-width: 46px;
+    font-size: 10px;
+    background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-text);
+  }
+  .sw-bar.forever .sw-btn.send { min-width: 50px; }
+
+  .sw-input {
+    width: 60px;
+    height: 30px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-window);
+    color: var(--text-primary);
+    text-align: center;
+    font-weight: 700;
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+  }
+  .sw-bar.forever .sw-input { width: 56px; height: 34px; border-radius: 2px; }
+
+  /* Single Morphing Slot (IDLE <-> ALERT, anchored right) */
+  .omw-subrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    padding-top: 1px;
+  }
+  .omw-morph {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 7px;
+    gap: 5px;
+    background: var(--bg-window);
+    border: 1px solid var(--border-window);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    overflow: hidden;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.9);
+    transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+  }
+  .omw-morph.forever {
+    height: 26px;
+    border-radius: 2px;
+    background: var(--forever-bg);
+    border-color: rgba(110, 105, 92, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+  .omw-morph svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    display: block;
+    pointer-events: none;
+  }
+  .omw-morph.is-idle { min-width: 28px; }
+  .omw-morph.is-idle:hover {
+    background: #141c2a;
+    border-color: #3a4f6e;
+    color: var(--text-primary);
+  }
+  .omw-morph.is-alert {
+    padding: 0 8px 0 9px;
+    background: var(--omw-bg);
+    border-color: var(--omw-bd);
+    color: var(--omw-tx);
+    animation: omwIn 0.16s ease-out;
+  }
+  .omw-morph.is-alert:hover {
+    background: var(--omw-hbg);
+    border-color: var(--omw-hbd);
+    color: var(--omw-htx);
+  }
+  .omw-morph .zone-chip { color: #fcd34d; font-weight: 700; }
+  .omw-morph .arrows { color: #38bdf8; font-weight: 700; letter-spacing: -0.05em; }
+  .omw-morph .sep-dot { color: rgba(148, 163, 184, 0.55); }
+  .omw-morph .dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    margin-left: 2px;
+    border-radius: 2px;
+    color: rgba(203, 213, 225, 0.65);
+    font-size: 12px;
+    line-height: 1;
+  }
+  .omw-morph .dismiss:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+  .omw-morph .ttl-bar {
+    position: absolute;
+    left: 0; bottom: 0;
+    height: 2px;
+    background: #38bdf8;
+    opacity: 0.9;
+  }
+  @keyframes omwIn {
+    from { opacity: 0; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Detector Sandbox */
+  .detector-input-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .detector-input {
+    flex: 1;
+    min-width: 240px;
+    height: 34px;
+    padding: 0 10px;
+    background: #080c13;
+    border: 1px solid #2a3952;
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  .detector-input:focus { border-color: var(--accent-border); }
+  .detector-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .detector-chips span { font-size: 11px; color: var(--text-muted); }
+  .chip-btn {
+    appearance: none;
+    background: #101826;
+    border: 1px solid #24324a;
+    color: #cbd5e1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .chip-btn:hover { border-color: var(--accent-border); color: var(--accent-text); }
+
+  .diag-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .diag-cell {
+    background: #090e17;
+    border: 1px solid #1b2638;
+    border-radius: 4px;
+    padding: 7px 9px;
+  }
+  .diag-cell .k {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+  .diag-cell .v { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+  .diag-cell.flag-on { border-color: #296499; background: rgba(16, 33, 51, 0.7); }
+  .diag-cell.flag-on .v { color: #7dd3fc; }
+  .diag-cell.flag-clear { border-color: #1f5e4b; background: rgba(15, 37, 31, 0.65); }
+  .diag-cell.flag-clear .v { color: #6ee7b7; }
+  .diag-cell.flag-same { border-color: #6b4f14; background: rgba(38, 28, 10, 0.55); }
+  .diag-cell.flag-same .v { color: #fde68a; }
+  .diag-cell.flag-question { border-color: #5b3f8c; background: rgba(40, 26, 64, 0.55); }
+  .diag-cell.flag-question .v { color: #c4b5fd; }
+  .diag-cell.flag-off .v { color: var(--text-secondary); }
+  .diag-reason {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    background: #090d14;
+    border-left: 2px solid #2a3952;
+    padding: 6px 10px;
+  }
+
+  /* Chat / Observer log + note */
+  .chat-log {
+    height: 150px;
+    overflow-y: auto;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .chat-line .ch-inst { color: #ff7f00; font-weight: 600; }
+  .chat-line .ch-sys { color: #2cb8c9; }
+  .chat-line .ch-muted { color: #64748b; }
+
+  .note-box {
+    background: rgba(38, 28, 10, 0.42);
+    border: 1px solid #6b4f14;
+    color: #fde68a;
+    border-radius: 5px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+  }
+  .note-box code {
+    background: rgba(0, 0, 0, 0.35);
+    padding: 1px 4px;
+    border-radius: 2px;
+    color: #fef3c7;
+  }
+
+  #tooltip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    display: none;
+    max-width: 280px;
+    padding: 6px 9px;
+    background: rgba(8, 12, 18, 0.96);
+    border: 1px solid #4a5568;
+    color: #f8fafc;
+    font-size: 11.5px;
+    line-height: 1.35;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    white-space: pre-line;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>
+        Sentinel Warhorn — Slot Único <code>OMW</code> (<code>IDLE ↔ ALERT</code>)
+        <span class="badge-tag">Prototipo Limpio</span>
+      </h1>
+      <p>Base fiel a <code>main</code> (<code>0aae6bd</code>, incluye <code>CLEAR</code> amarillo en combate). Barra principal intacta + slot inferior controlado por <code>OmwObserver</code>.</p>
+    </div>
+    <span class="badge-tag" id="alertStateBadge">Estado: IDLE</span>
+  </header>
+
+  <!-- External Simulator Controls -->
+  <section class="panel" aria-label="Controles de simulación">
+    <div class="panel-head">
+      <span>Panel de Simulación (externo al addon)</span>
+      <span id="ttlReadout">TTL: —</span>
+    </div>
+    <div class="sim-row">
+      <div class="ctrl-group">
+        <label>Estilo:</label>
+        <div class="seg" id="styleSeg">
+          <button data-val="jiny" class="active">Casual</button>
+          <button data-val="forever">Forever</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Estado:</label>
+        <div class="seg" id="modeSeg">
+          <button data-val="normal" class="active">Fuera de combate</button>
+          <button data-val="input">Modo Input</button>
+          <button data-val="combat">En combate</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="themeSel">Tema:</label>
+        <select id="themeSel">
+          <option value="forever">Auto (Forever)</option>
+          <option value="hunter">Hunter</option>
+          <option value="mage">Mage</option>
+          <option value="paladin">Paladin</option>
+          <option value="rogue">Rogue</option>
+          <option value="warrior">Warrior</option>
+          <option value="druid">Druid</option>
+          <option value="priest">Priest</option>
+          <option value="shaman">Shaman</option>
+          <option value="warlock">Warlock</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="bgSel">BG:</label>
+        <select id="bgSel">
+          <option value="AB" selected>AB (Arathi Basin)</option>
+          <option value="WSG">WSG (Warsong Gulch)</option>
+          <option value="DI">DI (Darkspear Islands)</option>
+          <option value="AV">AV (Alterac Valley)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="zoneSel">Tu base:</label>
+        <select id="zoneSel"></select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="ttlSel">TTL:</label>
+        <select id="ttlSel">
+          <option value="12">12s</option>
+          <option value="20" selected>20s</option>
+          <option value="30">30s</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="chkOmwAlways" checked style="accent-color:#2CB8C9;">
+          Config: Mostrar en <code>IDLE</code>
+        </label>
+      </div>
+    </div>
+
+    <div class="sim-row">
+      <div class="ctrl-group">
+        <label>Eventos rápidos:</label>
+        <div id="quickSimBtns" style="display:inline-flex; flex-wrap:wrap; gap:6px;"></div>
+        <button class="sim-btn same" id="simSame">Aliado: misma base</button>
+        <button class="sim-btn" id="simClear">Expirar / Limpiar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Interactive Preview -->
+  <section class="stage" aria-label="Vista previa en juego">
+    <span class="stage-label">SentinelWarhornActionBar · slot único inferior (anclado a la derecha)</span>
+    <span class="stage-status" id="stageStatus">IDLE · envía "omw"</span>
+    <div class="bar-anchor" id="mountBar"></div>
+  </section>
+
+  <!-- Live Message Detector Sandbox -->
+  <section class="panel accent" aria-label="Probador del algoritmo detector">
+    <div class="panel-head">
+      <span>Probador en vivo del algoritmo detector</span>
+      <span id="detectorBgTag">BG activo: AB</span>
+    </div>
+    <div class="detector-input-row">
+      <input
+        type="text"
+        id="msgInput"
+        class="detector-input"
+        placeholder="Escribe cualquier mensaje de BG (ej: st inc +2, lm 3, help bs, gm clear, AT +2)..."
+        autocomplete="off"
+      >
+      <button type="button" class="sim-btn alert" id="btnTestSend">Simular evento</button>
+      <button type="button" class="sim-btn" id="btnTestClear">Limpiar texto</button>
+    </div>
+    <div class="detector-chips" id="sampleChips"></div>
+    <div class="diag-grid">
+      <div class="diag-cell flag-off" id="diagFlagCell">
+        <div class="k">Flag del algoritmo</div>
+        <div class="v" id="diagFlag">Esperando texto…</div>
+      </div>
+      <div class="diag-cell">
+        <div class="k">Base detectada</div>
+        <div class="v" id="diagZone">—</div>
+      </div>
+      <div class="diag-cell">
+        <div class="k">Intención</div>
+        <div class="v" id="diagIntent">—</div>
+      </div>
+      <div class="diag-cell">
+        <div class="k">Cantidad</div>
+        <div class="v" id="diagCount">—</div>
+      </div>
+      <div class="diag-cell">
+        <div class="k">Salida OMW</div>
+        <div class="v" id="diagOutput">—</div>
+      </div>
+    </div>
+    <div class="diag-reason" id="diagReason">
+      Escribe un mensaje o pulsa un ejemplo para inspeccionar cómo evalúa el algoritmo el evento.
+    </div>
+  </section>
+
+  <!-- Observer / Chat Log -->
+  <section class="panel">
+    <div class="panel-head">
+      <span>Log de chat BG y eventos de <code>OmwObserver</code></span>
+      <button class="sim-btn" id="clearLog" style="padding:2px 7px; font-size:10px;">Limpiar</button>
+    </div>
+    <div class="chat-log" id="chatLog">
+      <div class="chat-line"><span class="ch-sys">[Sentinel Warhorn]</span> Escribe o pulsa un evento rápido para ver la transición <code>IDLE → ALERT → IDLE</code>.</div>
+    </div>
+  </section>
+
+  <div class="note-box">
+    <strong>Nota técnica (WoW Classic Forever):</strong> En <code>ActionBar.lua</code>, los botones usan <code>SecureActionButtonTemplate</code> con <code>macrotext</code> (<code>/i ...</code>). Durante combate (<code>InCombatLockdown()</code>) no se puede mutar <code>macrotext</code> ni redimensionar frames seguros; los cambios dinámicos del observador se aplican fuera de combate (o se encolan al salir).
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const ACCENTS = {
+    forever: "#2CB8C9",
+    hunter:  "#AAD372",
+    mage:    "#3FC7EB",
+    paladin: "#F48CBA",
+    rogue:   "#FFF468",
+    warrior: "#C69B6D",
+    druid:   "#FF7C0A",
+    priest:  "#FFFFFF",
+    shaman:  "#0070DD",
+    warlock: "#8788EE",
+  };
+
+  function hexToRgb(hex) {
+    const h = hex.replace("#", "");
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function mix(hexA, hexB, t) {
+    const a = hexToRgb(hexA), b = hexToRgb(hexB);
+    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)}, ${Math.round(a[1] + (b[1] - a[1]) * t)}, ${Math.round(a[2] + (b[2] - a[2]) * t)})`;
+  }
+  function applyAccent(id) {
+    const hex = ACCENTS[id] || ACCENTS.forever;
+    const root = document.documentElement.style;
+    root.setProperty("--accent-hex", hex);
+    root.setProperty("--accent-text", hex);
+    root.setProperty("--accent-bg", mix(hex, "#0b0f17", 0.84));
+    root.setProperty("--accent-border", mix(hex, "#0b0f17", 0.42));
+  }
+
+  // Exact BG & zone catalog ported from SentinelWarhorn/Data/Battlegrounds.lua + common chat aliases
+  const BG_CATALOG = {
+    AB: {
+      id: "AB",
+      name: "Arathi Basin",
+      defaultZone: "LM",
+      samples: ["st inc +2", "lm 3", "help bs", "gm big zerg", "st safe", "2 horde at farm"],
+      zones: [
+        { id: "ST", short: "ST", name: "Stables", aliases: ["st", "stables", "stable", "stab", "stabs", "establos", "establo"] },
+        { id: "LM", short: "LM", name: "Lumber Mill", aliases: ["lm", "lumber mill", "lumber", "mill", "aserradero"] },
+        { id: "BS", short: "BS", name: "Blacksmith", aliases: ["bs", "blacksmith", "smith", "herreria", "herrería"] },
+        { id: "GM", short: "GM", name: "Gold Mine", aliases: ["gm", "gold mine", "mine", "mina", "mina de oro"] },
+        { id: "FARM", short: "Farm", name: "Farm", aliases: ["farm", "fm", "granja"] },
+      ],
+    },
+    WSG: {
+      id: "WSG",
+      name: "Warsong Gulch",
+      defaultZone: "MID",
+      samples: ["efc mid", "help ally base", "horde tun 2", "inc ramp", "flag safe", "need help roof"],
+      zones: [
+        { id: "ALLY_BASE", short: "Ally Base", name: "Silverwing Hold", aliases: ["ally base", "silverwing hold", "silverwing flag room", "fr", "flag room", "ally fr", "bastion", "bastión"] },
+        { id: "ALLY_ROOF", short: "Ally Roof", name: "Alliance Roof", aliases: ["ally roof", "silverwing roof", "roof", "techo"] },
+        { id: "ALLY_TUN", short: "Ally Tun", name: "Alliance Tunnel", aliases: ["ally tun", "silverwing tunnel", "ally tunnel", "tunel aliado", "túnel aliado"] },
+        { id: "ALLY_RAMP", short: "Ally Ramp", name: "Alliance Ramp", aliases: ["ally ramp", "silverwing ramp", "ramp", "rampa"] },
+        { id: "MID", short: "Mid", name: "Midfield", aliases: ["mid", "midfield", "middle", "centro", "medio"] },
+        { id: "HORDE_RAMP", short: "Horde Ramp", name: "Horde Ramp", aliases: ["horde ramp", "warsong ramp"] },
+        { id: "HORDE_TUN", short: "Horde Tun", name: "Horde Tunnel", aliases: ["horde tun", "warsong tunnel", "horde tunnel", "tunel horda", "túnel horda"] },
+        { id: "HORDE_BASE", short: "Horde Base", name: "Warsong Lumber Mill", aliases: ["horde base", "warsong lumber mill", "warsong flag room", "horde fr"] },
+        { id: "ALLY_FLAG", short: "Ally Flag", name: "Alliance Flag", aliases: ["ally flag", "bandera alianza"] },
+        { id: "HORDE_FLAG", short: "Horde Flag", name: "Horde Flag", aliases: ["horde flag", "bandera horda"] },
+        { id: "EFC", short: "EFC", name: "Enemy Flag Carrier", aliases: ["efc", "fc", "flag", "carrier", "bandera"] },
+      ],
+    },
+    DI: {
+      id: "DI",
+      name: "Darkspear Islands",
+      defaultZone: "FLAG",
+      samples: ["sc inc +2", "help at sc", "AT +2", "ruins 3", "camp big", "flag clear"],
+      zones: [
+        { id: "SC", short: "SC", name: "Shipwreck Cove", aliases: ["sc", "shipwreck cove", "shipwreck", "cove", "naufragio", "cala del naufragio"] },
+        { id: "AT", short: "AT", name: "Abandoned Tower", aliases: ["abandoned tower", "torre abandonada", "tower", "torre", "at"], ambiguousShort: "at" },
+        { id: "CAMP", short: "Camp", name: "The Camp", aliases: ["the camp", "camp", "el campamento", "campamento"] },
+        { id: "RUINS", short: "Ruins", name: "The Ruins", aliases: ["the ruins", "ruins", "las ruinas", "ruinas"] },
+        { id: "FLAG", short: "Flag", name: "Darkspear Flag", aliases: ["darkspear flag", "flag", "bandera", "bandera lanza negra"] },
+      ],
+    },
+    AV: {
+      id: "AV",
+      name: "Alterac Valley",
+      defaultZone: "SHGY",
+      samples: ["inc iwb 3", "help shgy", "sfgy +big", "def db", "tp clear", "ibg 2"],
+      zones: [
+        { id: "DB", short: "DB", name: "Dun Baldar", aliases: ["db", "dun baldar", "aid station", "stormpike aid station", "socorro"] },
+        { id: "SPGY", short: "SPGY", name: "Stormpike Graveyard", aliases: ["spgy", "stormpike graveyard", "cementerio pico tormenta"] },
+        { id: "IWB", short: "IWB", name: "Icewing Bunker", aliases: ["iwb", "icewing bunker", "icewing", "ala gelida", "ala gélida"] },
+        { id: "SHGY", short: "SHGY", name: "Stonehearth Graveyard", aliases: ["shgy", "stonehearth graveyard", "stonehearth outpost", "piedrahogar"] },
+        { id: "SHB", short: "SHB", name: "Stonehearth Bunker", aliases: ["shb", "stonehearth bunker"] },
+        { id: "SFGY", short: "SFGY", name: "Snowfall Graveyard", aliases: ["sfgy", "sf", "snowfall graveyard", "snowfall", "nevisca"] },
+        { id: "IBG", short: "IBG", name: "Iceblood Garrison", aliases: ["ibg", "iceblood garrison", "garrison", "cuartel"] },
+        { id: "IBGY", short: "IBGY", name: "Iceblood Graveyard", aliases: ["ibgy", "iceblood graveyard", "sangre fria", "sangre fría"] },
+        { id: "IBT", short: "IBT", name: "Iceblood Tower", aliases: ["ibt", "iceblood tower"] },
+        { id: "TP", short: "TP", name: "Tower Point", aliases: ["tp", "tower point", "punta de la torre"] },
+        { id: "FWGY", short: "FWGY", name: "Frostwolf Graveyard", aliases: ["fwgy", "frostwolf graveyard", "lobo gelido", "lobo gélido"] },
+        { id: "FW", short: "FW Keep", name: "Frostwolf Keep", aliases: ["fw keep", "fw", "frostwolf keep", "relief hut", "bastion lobo"] },
+      ],
+    },
+  };
+
+  const EXCLUSION_WORDS = [
+    "safe", "clear", "clr", "clean", "omw", "otw", "on my way",
+    "coming", "got it", "nvm", "jk", "false alarm", "all good", "ok", "despejado", "seguro",
+  ];
+  const ALERT_WORDS = [
+    "inc", "incom", "incoming", "help", "hlp", "halp", "def", "defend", "defense",
+    "need", "push", "pushing", "zerg", "big", "huge", "many", "all", "lost", "losing",
+    "capped", "taken", "taking", "assault", "attack", "attacking", "enemy", "enemies",
+    "horde", "ally", "alliance", "rogue", "rogues", "druid", "healer", "sapped",
+    "ayuda", "vienen", "atacando", "ataque", "perdiendo", "enemigos",
+  ];
+
+  function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function matchPhrase(text, phrase) {
+    return new RegExp(`(^|[^a-z0-9áéíóúñü])${escapeRegex(phrase)}(?=$|[^a-z0-9áéíóúñü])`, "i").test(text);
+  }
+
+  function analyzeMessage(rawText, bgId, myZoneId) {
+    const raw = (rawText || "").trim();
+    if (!raw) {
+      return {
+        flag: "EMPTY", label: "Esperando texto…",
+        zone: null, zoneToken: null, intentType: "none", intentToken: null, count: null,
+        reason: "Escribe un mensaje arriba o pulsa un ejemplo para evaluar el algoritmo.",
+      };
+    }
+
+    const bg = BG_CATALOG[bgId] || BG_CATALOG.AB;
+    const isQuestion = /[?¿]/.test(raw);
+    const lower = raw.toLowerCase().replace(/[!.,;:?¿¡]+/g, " ").replace(/\s+/g, " ").trim();
+
+    let clearToken = null;
+    for (const w of EXCLUSION_WORDS) {
+      if (matchPhrase(lower, w)) { clearToken = w; break; }
+    }
+
+    const candidates = [];
+    for (const z of bg.zones) {
+      for (const alias of z.aliases) candidates.push({ zone: z, alias });
+    }
+    candidates.sort((a, b) => b.alias.length - a.alias.length);
+
+    let matchedZone = null;
+    let matchedToken = null;
+    let skippedAmbiguousAt = false;
+
+    for (const c of candidates) {
+      if (!matchPhrase(lower, c.alias)) continue;
+      if (c.zone.ambiguousShort && c.alias === c.zone.ambiguousShort) {
+        const hasUpperAT = /(^|[^A-Za-z])AT(?=$|[^A-Za-z])/.test(raw);
+        const hasAtContext =
+          /\bat\s+(inc|incom|incoming|help|hlp|\+\d+|\d+|big|zerg)\b/i.test(raw) ||
+          /^(at|help at|inc at|def at)\b/i.test(raw.trim());
+        const onlyPreposition = /\b(help|inc|incoming|\d+|def)\b.*\bat\s+[a-z]{2,}\b/i.test(raw) && !hasUpperAT;
+        if (onlyPreposition || (!hasUpperAT && !hasAtContext)) {
+          skippedAmbiguousAt = true;
+          continue;
+        }
+      }
+      matchedZone = c.zone;
+      matchedToken = c.alias;
+      break;
+    }
+
+    let count = null;
+    if (/\b(big|huge|zerg|many|all)\b/i.test(lower)) {
+      count = "BIG";
+    } else {
+      const mPlus = raw.match(/\+\s*(\d{1,2})/);
+      const mNum = raw.match(/(?:^|\s)(\d{1,2})\s*\+?(?=$|\s|[!.,?])/);
+      if (mPlus) count = "+" + mPlus[1];
+      else if (mNum) count = mNum[1];
+      else if (/\+/.test(raw)) count = "+";
+    }
+
+    let intentType = "none";
+    let intentToken = null;
+    for (const w of ALERT_WORDS) {
+      if (matchPhrase(lower, w)) {
+        intentType = "explicit";
+        intentToken = w;
+        break;
+      }
+    }
+
+    if (intentType === "none" && !clearToken && matchedZone && count) {
+      intentType = "implicit";
+      intentToken = `${matchedToken} + ${count}`;
+    }
+
+    if (clearToken) {
+      return {
+        flag: "CLEAR",
+        label: matchedZone ? `Cierra alerta (${matchedZone.short})` : "Excluido (cierre/ok)",
+        zone: matchedZone, zoneToken: matchedToken,
+        intentType: "clear", intentToken: clearToken, count,
+        reason: `Palabra de cierre/exclusión "${clearToken}". No activa OMW${matchedZone ? ` (y cierra la alerta de ${matchedZone.short} si estaba activa)` : ""}.`,
+      };
+    }
+    if (!matchedZone) {
+      const extra = skippedAmbiguousAt
+        ? ' Se ignoró "at" en minúsculas porque parece la preposición inglesa y no "AT" (Abandoned Tower).'
+        : "";
+      return {
+        flag: "NO_ZONE", label: "NO DISPARA (sin base)",
+        zone: null, zoneToken: null, intentType, intentToken, count,
+        reason: `No se encontró ninguna zona de ${bg.name} (${bg.id}) en el mensaje.${extra}`,
+      };
+    }
+    if (intentType === "none") {
+      if (isQuestion) {
+        return {
+          flag: "QUESTION", label: `NO DISPARA (pregunta: ${matchedZone.short}?)`,
+          zone: matchedZone, zoneToken: matchedToken, intentType: "question", intentToken: "?", count,
+          reason: `Se detectó una pregunta sobre "${matchedZone.short}" (signo ? / ¿) sin señal de ataque/ayuda. No dispara OMW para evitar responder "omw" a un chequeo de estado.`,
+        };
+      }
+      return {
+        flag: "NO_INTENT", label: "NO DISPARA (sin alerta)",
+        zone: matchedZone, zoneToken: matchedToken, intentType, intentToken: null, count,
+        reason: `Se reconoció "${matchedZone.short}" (token "${matchedToken}"), pero sin señal de ayuda/inc ni cantidad.`,
+      };
+    }
+    if (matchedZone.id === myZoneId) {
+      return {
+        flag: "SAME_ZONE", label: `IGNORADO (tu base: ${matchedZone.short})`,
+        zone: matchedZone, zoneToken: matchedToken, intentType, intentToken, count,
+        reason: `Base "${matchedZone.short}" e intención (${intentToken}) detectadas, pero ya estás en ${matchedZone.short}.`,
+      };
+    }
+    return {
+      flag: "OMW_ON", label: `OMW ACTIVO → ${matchedZone.short}`,
+      zone: matchedZone, zoneToken: matchedToken, intentType, intentToken, count,
+      reason: `Coincidencia válida: "${matchedZone.short}" (token "${matchedToken}") ≠ tu base + intención ${intentType === "explicit" ? `explícita ("${intentToken}")` : `implícita (${intentToken})`}.`,
+    };
+  }
+
+  const state = {
+    style: "jiny",
+    mode: "normal",
+    theme: "forever",
+    bgId: "AB",
+    myZone: "LM",
+    ttlSec: 20,
+    omwAlways: true,
+    alert: null,
+  };
+
+  // Centralized Event Observer
+  const OmwObserver = {
+    listeners: {},
+    lastEvent: "IDLE",
+    on(event, fn) {
+      if (!this.listeners[event]) this.listeners[event] = [];
+      this.listeners[event].push(fn);
+    },
+    emit(event, payload) {
+      this.lastEvent = event;
+      const list = this.listeners[event];
+      if (!list) return;
+      for (const fn of list) fn(payload);
+    },
+  };
+
+  const tooltip = document.getElementById("tooltip");
+  const chatLog = document.getElementById("chatLog");
+  const ttlReadout = document.getElementById("ttlReadout");
+  const alertStateBadge = document.getElementById("alertStateBadge");
+  const msgInput = document.getElementById("msgInput");
+
+  function logChat(cls, prefix, text) {
+    const line = document.createElement("div");
+    line.className = "chat-line";
+    const sp = document.createElement("span");
+    sp.className = cls;
+    sp.textContent = prefix + " ";
+    line.appendChild(sp);
+    line.appendChild(document.createTextNode(text));
+    chatLog.appendChild(line);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function showTooltip(e, text) {
+    tooltip.textContent = text;
+    tooltip.style.display = "block";
+    const pad = 10;
+    const rect = tooltip.getBoundingClientRect();
+    let x = e.clientX + 12;
+    let y = e.clientY - rect.height - 10;
+    if (x + rect.width > window.innerWidth - pad) x = window.innerWidth - rect.width - pad;
+    if (y < pad) y = e.clientY + 14;
+    tooltip.style.left = x + "px";
+    tooltip.style.top = y + "px";
+  }
+  function hideTooltip() { tooltip.style.display = "none"; }
+  function bindTooltip(node, text) {
+    node.addEventListener("mouseenter", (e) => showTooltip(e, text));
+    node.addEventListener("mousemove", (e) => showTooltip(e, text));
+    node.addEventListener("mouseleave", hideTooltip);
+  }
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function getMyZoneShort() {
+    const bg = BG_CATALOG[state.bgId] || BG_CATALOG.AB;
+    const zObj = bg.zones.find((x) => x.id === state.myZone) || bg.zones[0];
+    return zObj.short;
+  }
+
+  function isOmwVisible() {
+    if (!state.alert) return false;
+    if (state.alert.zoneId === state.myZone) return false;
+    if (Date.now() >= state.alert.expiresAt) return false;
+    return true;
+  }
+
+  function sendCallout(msg) { logChat("ch-inst", "[INSTANCE_CHAT] [You]:", msg); }
+
+  OmwObserver.on("BG_MESSAGE_RECEIVED", ({ rawMsg }) => {
+    const res = analyzeMessage(rawMsg, state.bgId, state.myZone);
+    updateDiagnostics(res);
+    if (!rawMsg || !rawMsg.trim()) return;
+
+    logChat("ch-inst", "[INSTANCE_CHAT] [Ally]:", rawMsg.trim());
+
+    if (res.flag === "OMW_ON" && res.zone) {
+      const dur = state.ttlSec * 1000;
+      OmwObserver.emit("OMW_ALERT_ACTIVATED", {
+        zoneId: res.zone.id,
+        zone: res.zone.short,
+        rawMsg: rawMsg.trim(),
+        duration: dur,
+        expiresAt: Date.now() + dur,
+      });
+    } else if (res.flag === "CLEAR" && res.zone && state.alert && state.alert.zoneId === res.zone.id) {
+      OmwObserver.emit("OMW_ALERT_CLEARED", { zone: res.zone.short, reason: `clear:${res.intentToken}` });
+    } else if (res.flag === "SAME_ZONE" && res.zone) {
+      logChat("ch-muted", "[Observer]", `Ignorado: ya estás en ${res.zone.short}.`);
+      render();
+    } else {
+      logChat("ch-muted", "[Observer]", res.reason);
+    }
+  });
+
+  OmwObserver.on("OMW_ALERT_ACTIVATED", (alertObj) => {
+    state.alert = alertObj;
+    logChat("ch-muted", "[Observer]", `OMW_ALERT_ACTIVATED → ${alertObj.zone} (${alertObj.duration / 1000}s).`);
+    render();
+  });
+
+  OmwObserver.on("OMW_ALERT_CLEARED", ({ zone, reason }) => {
+    state.alert = null;
+    hideTooltip();
+    logChat("ch-muted", "[Observer]", `OMW_ALERT_CLEARED (${zone}, ${reason}) → IDLE.`);
+    render();
+  });
+
+  OmwObserver.on("OMW_SENT", ({ msg }) => {
+    state.alert = null;
+    hideTooltip();
+    logChat("ch-muted", "[Observer]", `OMW_SENT ("${msg}") → IDLE.`);
+    render();
+  });
+
+  function makeHorseSvg() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "currentColor");
+    svg.setAttribute("aria-hidden", "true");
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M19.5 6.8l-1.9-1.2-.8-2.3a.6.6 0 00-1.05-.16l-1.35 1.66H11.4c-2.6 0-4.9 1.7-5.6 4.2L4.2 14.7c-.2.7.1 1.4.7 1.8l.9.6c.4.2.5.7.3 1.1L5 20.5h4.2l1.1-3.1c.2-.6.8-1 1.4-1h1.1l1.2 4.1H18l-1.1-5.2c1.1-.6 1.9-1.7 2.1-3l.8-4.1c.1-.5-.05-1.1-.3-1.4zM14.8 9.2a.9.9 0 110-1.8.9.9 0 010 1.8z");
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function makeActionBtn(cls, label, msg, forcePrefix) {
+    const b = el("button", `sw-btn ${cls}`, label);
+    b.type = "button";
+    const ttPrefix = forcePrefix || (state.mode === "combat" ? "Call for help (combat): " : "Announce: ");
+    bindTooltip(b, ttPrefix + msg);
+    b.addEventListener("click", () => sendCallout(msg));
+    return b;
+  }
+
+  function makeOmwMorphSlot(isForever) {
+    const hasAlert = isOmwVisible();
+    const slot = el("div", "omw-morph" + (isForever ? " forever" : "") + (hasAlert ? " is-alert" : " is-idle"));
+    slot.setAttribute("role", "button");
+    slot.setAttribute("tabindex", "0");
+
+    if (hasAlert) {
+      const z = state.alert.zone;
+      slot.appendChild(el("span", "arrows", ">>"));
+      slot.appendChild(makeHorseSvg());
+      slot.appendChild(el("span", "zone-chip", z));
+      slot.appendChild(el("span", "sep-dot", "·"));
+      slot.appendChild(el("span", "", "OMW"));
+      const dis = el("span", "dismiss", "×");
+      dis.title = "Descartar alerta";
+      dis.addEventListener("click", (e) => {
+        e.stopPropagation();
+        OmwObserver.emit("OMW_ALERT_CLEARED", { zone: z, reason: "dismissed" });
+      });
+      slot.appendChild(dis);
+      const ttl = el("div", "ttl-bar");
+      ttl.id = "omwTtlBar";
+      slot.appendChild(ttl);
+      bindTooltip(slot, `ALERT → Announce: ${z} omw\nRespuesta a: "${state.alert.rawMsg}"\nClick derecho o × para descartar.`);
+      slot.addEventListener("click", () => {
+        sendCallout(`${z} omw`);
+        OmwObserver.emit("OMW_SENT", { zone: z, msg: `${z} omw` });
+      });
+      slot.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        OmwObserver.emit("OMW_ALERT_CLEARED", { zone: z, reason: "right_click" });
+      });
+    } else {
+      slot.appendChild(makeHorseSvg());
+      slot.appendChild(el("span", "", "OMW"));
+      bindTooltip(slot, `IDLE (manual) → Announce: omw\nSin alerta activa · visible por configuración.`);
+      slot.addEventListener("click", () => {
+        sendCallout("omw");
+        OmwObserver.emit("OMW_SENT", { zone: null, msg: "omw" });
+      });
+    }
+    return slot;
+  }
+
+  function render() {
+    const isForever = state.style === "forever";
+    const isCombat = state.mode === "combat";
+    const isInput = state.mode === "input";
+    const showOmw = isOmwVisible();
+    const bg = BG_CATALOG[state.bgId] || BG_CATALOG.AB;
+    const zObj = bg.zones.find((x) => x.id === state.myZone) || bg.zones[0];
+    const myLabel = zObj.short;
+
+    const mount = document.getElementById("mountBar");
+    mount.innerHTML = "";
+
+    const bar = el("div", "sw-bar" + (isForever ? " forever" : "") + (isCombat ? " combat" : ""));
+
+    const grip = el("div", "sw-grip");
+    for (let i = 0; i < 6; i++) grip.appendChild(document.createElement("span"));
+    bindTooltip(grip, "Drag to move the bar.\nRight-click to open Options.");
+    bar.appendChild(grip);
+
+    const zone = el("div", "sw-zone", myLabel);
+    bindTooltip(zone, `${bg.name} [PREVIEW]\n${zObj.short} - ${zObj.name}`);
+    bar.appendChild(zone);
+
+    bar.appendChild(el("div", "sw-sep"));
+
+    const actions = el("div", "sw-actions");
+    if (isCombat) {
+      actions.appendChild(makeActionBtn("inc1", "1", `Help 1 enemies at ${myLabel}`));
+      actions.appendChild(makeActionBtn("inc2", "2", `Help 2 enemies at ${myLabel}`));
+      actions.appendChild(makeActionBtn("inc3", "3", `Help 3 enemies at ${myLabel}`));
+      actions.appendChild(makeActionBtn("big", "+", `Help BIG group at ${myLabel}`));
+      actions.appendChild(makeActionBtn("clear-combat", "CLEAR", `${myLabel} clear`, "Announce: "));
+    } else if (isInput) {
+      const inp = el("input", "sw-input");
+      inp.value = "2";
+      inp.maxLength = 6;
+      actions.appendChild(inp);
+      const sendBtn = el("button", "sw-btn send", "SEND");
+      sendBtn.type = "button";
+      bindTooltip(sendBtn, `Announce typed count: ${myLabel} inc +${inp.value} enemies`);
+      sendBtn.addEventListener("click", () => sendCallout(`${myLabel} inc +${inp.value || 1} enemies`));
+      actions.appendChild(sendBtn);
+      actions.appendChild(makeActionBtn("safe", "SAFE", `${myLabel} safe`));
+    } else {
+      actions.appendChild(makeActionBtn("inc1", "1", `${myLabel} inc +1 enemies`));
+      actions.appendChild(makeActionBtn("inc2", "2", `${myLabel} inc +2 enemies`));
+      actions.appendChild(makeActionBtn("inc3", "3", `${myLabel} inc +3 enemies`));
+      actions.appendChild(makeActionBtn("big", "+", `${myLabel} +BIG Inc`));
+      actions.appendChild(makeActionBtn("safe", "SAFE", `${myLabel} safe`));
+    }
+    bar.appendChild(actions);
+    mount.appendChild(bar);
+
+    if (state.omwAlways || showOmw) {
+      const subrow = el("div", "omw-subrow");
+      subrow.appendChild(makeOmwMorphSlot(isForever));
+      mount.appendChild(subrow);
+    }
+
+    const status = document.getElementById("stageStatus");
+    if (showOmw) {
+      status.textContent = `ALERT · ${state.alert.zone} omw`;
+      alertStateBadge.textContent = `Estado: ALERT → ${state.alert.zone}`;
+    } else if (state.omwAlways) {
+      status.textContent = `IDLE (fijo por config) · envía "omw"`;
+      alertStateBadge.textContent = "Estado: IDLE";
+    } else {
+      status.textContent = "Oculto (0 px · esperando evento)";
+      alertStateBadge.textContent = "Estado: IDLE";
+    }
+  }
+
+  function updateDiagnostics(res) {
+    const cell = document.getElementById("diagFlagCell");
+    cell.className = "diag-cell";
+    if (res.flag === "OMW_ON") cell.classList.add("flag-on");
+    else if (res.flag === "CLEAR") cell.classList.add("flag-clear");
+    else if (res.flag === "SAME_ZONE") cell.classList.add("flag-same");
+    else if (res.flag === "QUESTION") cell.classList.add("flag-question");
+    else cell.classList.add("flag-off");
+
+    document.getElementById("diagFlag").textContent = res.label;
+    document.getElementById("diagZone").textContent = res.zone ? `${res.zone.short} (${res.zoneToken})` : "—";
+    const intentEl = document.getElementById("diagIntent");
+    if (res.intentType === "explicit") intentEl.textContent = `Explícita ("${res.intentToken}")`;
+    else if (res.intentType === "implicit") intentEl.textContent = `Implícita (${res.intentToken})`;
+    else if (res.intentType === "clear") intentEl.textContent = `Cierre ("${res.intentToken}")`;
+    else if (res.intentType === "question") intentEl.textContent = "Pregunta (?)";
+    else intentEl.textContent = "Ninguna";
+    document.getElementById("diagCount").textContent = res.count || "—";
+    document.getElementById("diagOutput").textContent = res.flag === "OMW_ON" && res.zone ? `${res.zone.short} omw` : "—";
+    document.getElementById("diagReason").textContent = res.reason;
+  }
+
+  function syncBgUI() {
+    const bg = BG_CATALOG[state.bgId] || BG_CATALOG.AB;
+    document.getElementById("detectorBgTag").textContent = `BG activo: ${bg.id} (${bg.name})`;
+
+    const zoneSel = document.getElementById("zoneSel");
+    zoneSel.innerHTML = "";
+    bg.zones.forEach((z) => {
+      const o = document.createElement("option");
+      o.value = z.id;
+      o.textContent = `${z.short} (${z.name})`;
+      zoneSel.appendChild(o);
+    });
+    if (!bg.zones.some((z) => z.id === state.myZone)) state.myZone = bg.defaultZone;
+    zoneSel.value = state.myZone;
+
+    const qWrap = document.getElementById("quickSimBtns");
+    qWrap.innerHTML = "";
+    bg.samples.slice(0, 3).forEach((txt, i) => {
+      const b = el("button", "sim-btn " + (i === 2 ? "warn" : "alert"), `Aliado: ${txt}`);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        msgInput.value = txt;
+        OmwObserver.emit("BG_MESSAGE_RECEIVED", { rawMsg: txt });
+      });
+      qWrap.appendChild(b);
+    });
+
+    const chips = document.getElementById("sampleChips");
+    chips.innerHTML = "";
+    chips.appendChild(el("span", "", "Ejemplos:"));
+    bg.samples.forEach((txt) => {
+      const b = el("button", "chip-btn", txt);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        msgInput.value = txt;
+        OmwObserver.emit("BG_MESSAGE_RECEIVED", { rawMsg: txt });
+      });
+      chips.appendChild(b);
+    });
+
+    updateDiagnostics(analyzeMessage(msgInput.value, state.bgId, state.myZone));
+    render();
+  }
+
+  // Controls
+  msgInput.addEventListener("input", () => updateDiagnostics(analyzeMessage(msgInput.value, state.bgId, state.myZone)));
+  msgInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      OmwObserver.emit("BG_MESSAGE_RECEIVED", { rawMsg: msgInput.value });
+    }
+  });
+  document.getElementById("btnTestSend").addEventListener("click", () => OmwObserver.emit("BG_MESSAGE_RECEIVED", { rawMsg: msgInput.value }));
+  document.getElementById("btnTestClear").addEventListener("click", () => {
+    msgInput.value = "";
+    updateDiagnostics(analyzeMessage("", state.bgId, state.myZone));
+  });
+
+  document.querySelectorAll("#styleSeg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#styleSeg button").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.style = b.dataset.val;
+      render();
+    });
+  });
+
+  document.querySelectorAll("#modeSeg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#modeSeg button").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.mode = b.dataset.val;
+      render();
+    });
+  });
+
+  document.getElementById("themeSel").addEventListener("change", (e) => {
+    state.theme = e.target.value;
+    applyAccent(state.theme);
+    render();
+  });
+  document.getElementById("bgSel").addEventListener("change", (e) => {
+    state.bgId = e.target.value;
+    state.alert = null;
+    syncBgUI();
+  });
+  document.getElementById("zoneSel").addEventListener("change", (e) => {
+    state.myZone = e.target.value;
+    updateDiagnostics(analyzeMessage(msgInput.value, state.bgId, state.myZone));
+    render();
+  });
+  document.getElementById("ttlSel").addEventListener("change", (e) => {
+    state.ttlSec = Number(e.target.value) || 20;
+  });
+  document.getElementById("chkOmwAlways").addEventListener("change", (e) => {
+    state.omwAlways = e.target.checked;
+    render();
+  });
+  document.getElementById("simSame").addEventListener("click", () => {
+    const txt = `${getMyZoneShort()} inc +1 enemies`;
+    msgInput.value = txt;
+    OmwObserver.emit("BG_MESSAGE_RECEIVED", { rawMsg: txt });
+  });
+  document.getElementById("simClear").addEventListener("click", () => {
+    if (state.alert) OmwObserver.emit("OMW_ALERT_CLEARED", { zone: state.alert.zone, reason: "manual_clear" });
+    else render();
+  });
+  document.getElementById("clearLog").addEventListener("click", () => { chatLog.innerHTML = ""; });
+
+  setInterval(() => {
+    if (!state.alert) { ttlReadout.textContent = "TTL: —"; return; }
+    const rem = state.alert.expiresAt - Date.now();
+    if (rem <= 0) {
+      ttlReadout.textContent = "TTL: expirado";
+      OmwObserver.emit("OMW_ALERT_CLEARED", { zone: state.alert.zone, reason: "ttl_expired" });
+      return;
+    }
+    const pct = Math.max(0, Math.min(100, (rem / state.alert.duration) * 100));
+    ttlReadout.textContent = `TTL: ${(rem / 1000).toFixed(1)}s`;
+    const bar = document.getElementById("omwTtlBar");
+    if (bar) bar.style.width = pct + "%";
+  }, 80);
+
+  applyAccent("forever");
+  syncBgUI();
+})();
+</script>
+</body>
+</html>
