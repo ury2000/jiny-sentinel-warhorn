@@ -29,6 +29,7 @@ ns.state = {
     forceHidden = false,
     lastBGId = nil,
     lastRealZoneId = nil,
+    lastAutoSubzoneId = nil,
 }
 
 function ns.Print(msg)
@@ -111,10 +112,23 @@ local function HandleZoneUpdate()
     local newBGId = activeBG and activeBG.id or nil
     if newBGId ~= ns.state.lastBGId then
         ns.state.lastBGId = newBGId
+        ns.state.lastAutoSubzoneId = nil
         ns.Locator.ClearManualOverride()
         ns.Locator.ClearStickyZone()
         if newBGId then
             ns.state.forceHidden = false
+        end
+    elseif newBGId and (not InCombatLockdown or not InCombatLockdown()) then
+        local _, autoZone, method = ns.Locator.ResolveContext()
+        if method == "subzone" and autoZone and autoZone.id then
+            if autoZone.id ~= ns.state.lastAutoSubzoneId then
+                if ns.state.manualZoneId then
+                    ns.Locator.ClearManualOverride()
+                end
+                ns.state.lastAutoSubzoneId = autoZone.id
+            end
+        elseif method == "spawn" then
+            ns.state.lastAutoSubzoneId = nil
         end
     end
     ns.ActionBar.Refresh()

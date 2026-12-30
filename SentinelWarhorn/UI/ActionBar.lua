@@ -75,7 +75,7 @@ end
 
 function ActionBar.HidePopup()
     pendingCall = nil
-    if zonePicker then
+    if zonePicker and (not InCombatLockdown or not InCombatLockdown()) then
         zonePicker:Hide()
     end
 end
@@ -110,20 +110,41 @@ local function PopulateZonePicker()
     local gap = 3
     local chipH = 22
     local x = pad
+    local db = ns.db or {}
+    local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
+    local channel = (db.channel ~= "LOCAL") and ns.Announcer.ResolveChatChannel() or nil
+    local slashPrefix = channel and ns.Announcer.GetSlashPrefix(channel) or nil
 
     for i, zone in ipairs(list) do
         local chip = zonePicker.chips[i]
         if not chip then
-            chip = Theme.CreateButton(zonePicker, "secondary", fonts.small, function(self)
+            chip = Theme.CreateButton(zonePicker, "secondary", fonts.small, nil, "SentinelWarhornPickerChip" .. i, "SecureActionButtonTemplate,BackdropTemplate")
+            chip:SetScript("PostClick", function(self, _, down)
+                if down then
+                    return
+                end
                 local zid = self._zoneId
                 local call = pendingCall
+                local hadMacro = self._hasMacro
                 ActionBar.HidePopup()
                 if not zid then
                     return
                 end
                 if call then
-                    if ns.Announcer and ns.Announcer.Send then
-                        ns.Announcer.Send(call.kind, call.count, zid)
+                    if not hadMacro then
+                        if ns.Announcer and ns.Announcer.Send then
+                            ns.Announcer.Send(call.kind, call.count, zid)
+                        end
+                    else
+                        local cd = ns.db and tonumber(ns.db.cooldown) or 1.0
+                        if cd > 0 then
+                            StartCooldownOverlay(cd, false)
+                        elseif ns.Announcer and ns.Announcer.RegisterBurstSend then
+                            local warned, lockSec = ns.Announcer.RegisterBurstSend()
+                            if warned then
+                                StartCooldownOverlay(lockSec, true)
+                            end
+                        end
                     end
                 else
                     ns.Locator.SetManualOverride(zid)
@@ -145,6 +166,27 @@ local function PopulateZonePicker()
         local label = ns.Battlegrounds.GetZoneLabel(zone, useShort, bg.id)
         chip._zoneId = zone.id
         chip._zoneLabel = label
+        if not inCombat then
+            local macroText = nil
+            if pendingCall and slashPrefix then
+                local msg = ns.Announcer.FormatMessage(pendingCall.kind, label, pendingCall.count)
+                if msg and msg ~= "" then
+                    macroText = slashPrefix .. msg
+                end
+            end
+            if chip._lastMacroText ~= macroText then
+                chip._lastMacroText = macroText
+                if macroText then
+                    chip:SetAttribute("type", "macro")
+                    chip:SetAttribute("macrotext", macroText)
+                    chip._hasMacro = true
+                else
+                    chip:SetAttribute("type", nil)
+                    chip:SetAttribute("macrotext", nil)
+                    chip._hasMacro = false
+                end
+            end
+        end
         chip:SetStyle((zone.id == currentId) and "zoneManual" or "secondary")
         chip:SetLabel(label, 7)
         chip:SetHeight(chipH)
@@ -165,6 +207,10 @@ end
 
 local function ShowZonePicker(callInfo)
     if not bar or not zonePicker then
+        return
+    end
+    if InCombatLockdown and InCombatLockdown() then
+        ns.Print(ns.L.MSG_NO_ZONE)
         return
     end
     pendingCall = callInfo
