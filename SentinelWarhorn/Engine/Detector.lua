@@ -330,8 +330,7 @@ end
 local function ActivateAlert(zone, rawMsg)
     local now = GetTime and GetTime() or 0
     local duration = Detector.DEFAULT_TTL
-    local useShort = not ns.db or ns.db.useShortNames ~= false
-    local zoneLabel = ns.Battlegrounds.GetZoneLabel(zone, useShort)
+    local zoneLabel = ns.Battlegrounds.GetZoneLabel(zone, true)
 
     -- Debounce repeated alerts for the same zone to avoid UI churn in AV bursts
     if activeAlert and activeAlert.zone and activeAlert.zone.id == zone.id

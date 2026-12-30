@@ -93,7 +93,6 @@ local function PopulateZonePicker()
     end
     local targetZone = ns.Locator.GetTargetZone(bg, autoZone)
     local currentId = targetZone and targetZone.id or nil
-    local useShort = not ns.db or ns.db.useShortNames ~= false
 
     local list = {}
     for _, zone in ipairs(bg.zones) do
@@ -163,7 +162,7 @@ local function PopulateZonePicker()
             zonePicker.chips[i] = chip
         end
 
-        local label = ns.Battlegrounds.GetZoneLabel(zone, useShort, bg.id)
+        local label = ns.Battlegrounds.GetZoneLabel(zone, true, bg.id)
         chip._zoneId = zone.id
         chip._zoneLabel = label
         if not inCombat then
@@ -648,9 +647,8 @@ function ActionBar.Create()
     zoneBadge:SetScript("OnEnter", function(self)
         local bg, autoZone, method = ns.Locator.ResolveContext()
         local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
-        local useShort = not ns.db or ns.db.useShortNames ~= false
         local zName = targetZone and (targetZone.name or targetZone.short) or L.NO_ZONE
-        local zShort = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, useShort) or L.UNKNOWN_ZONE
+        local zShort = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, true) or L.UNKNOWN_ZONE
         local bgName = bg and bg.name or "BG"
         local hint
         if InCombatLockdown and InCombatLockdown() then
@@ -892,7 +890,6 @@ function ActionBar.UpdateSecureAttributes(cachedBg, cachedAutoZone, hasContext)
 
     -- Resolve BG zone and chat channel once instead of per button
     local db = ns.db or {}
-    local useShort = db.useShortNames ~= false
     local bg, autoZone
     if hasContext then
         bg, autoZone = cachedBg, cachedAutoZone
@@ -900,7 +897,7 @@ function ActionBar.UpdateSecureAttributes(cachedBg, cachedAutoZone, hasContext)
         bg, autoZone = ns.Locator.ResolveContext()
     end
     local targetZone = ns.Locator.GetTargetZone(bg, autoZone)
-    local zoneLabel = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, useShort) or nil
+    local zoneLabel = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, true) or nil
     local channel = (db.channel ~= "LOCAL") and ns.Announcer.ResolveChatChannel() or nil
     local slashPrefix = channel and ns.Announcer.GetSlashPrefix(channel) or nil
 
@@ -951,12 +948,11 @@ function ActionBar.Refresh()
     local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
     local isUnknown = (targetZone == nil)
     local isSticky = (not isManual) and (method == "sticky")
-    local useShort = db.useShortNames ~= false
     local badgeText
     if isUnknown then
         badgeText = L.UNKNOWN_ZONE
     else
-        local zoneText = ns.Battlegrounds.GetZoneLabel(targetZone, useShort)
+        local zoneText = ns.Battlegrounds.GetZoneLabel(targetZone, true)
         if isManual then
             badgeText = L.MANUAL_TAG .. ": " .. zoneText
         elseif isSticky then
