@@ -4,6 +4,7 @@ local DEFAULTS = {
     previewOutsideBG = false,
     locked = false,
     showClear = true,
+    enableOmw = true,
     inputMode = false,
     useShortNames = true,
     channel = "AUTO",
@@ -157,11 +158,23 @@ local function HandleZoneUpdate(fromZoneEvent)
         ns.state.lastAutoSubzoneId = nil
         ns.Locator.ClearManualOverride()
         ns.Locator.ClearStickyZone()
+        if ns.Detector and ns.Detector.ClearAlert then
+            ns.Detector.ClearAlert("bg_changed")
+        end
         if newBGId then
             ns.state.forceHidden = false
         end
     elseif newBGId then
         SyncSubzoneAndPin(bg, autoZone, method)
+        if autoZone and ns.Detector and ns.Detector.GetActiveAlert then
+            local alert = ns.Detector.GetActiveAlert()
+            if alert and alert.zone and alert.zone.id == autoZone.id then
+                ns.Detector.ClearAlert("arrived")
+            end
+        end
+    end
+    if ns.Detector and ns.Detector.SyncEvents then
+        ns.Detector.SyncEvents()
     end
     ns.ActionBar.Refresh()
     if fromZoneEvent and newBGId then
@@ -195,6 +208,15 @@ local function HandleSlash(raw)
         ns.db.pos = nil
         ns.ActionBar.ApplyPosition()
         ns.Print(L.MSG_POS_RESET)
+    elseif lower:sub(1, 7) == "omwtest" then
+        local sample = cmd:sub(8):gsub("^%s+", "")
+        if sample == "" then
+            sample = "st inc +2"
+        end
+        if ns.Detector and ns.Detector.TriggerFromText then
+            local flag, zone, count = ns.Detector.TriggerFromText(sample)
+            ns.Print("OMW test [" .. tostring(flag) .. "] zone=" .. tostring(zone and zone.short or "-") .. " count=" .. tostring(count or "-") .. " msg=" .. sample)
+        end
     elseif lower == "coords" or lower == "debug" then
         local bg, autoZone, method, mapID, px, py, subzone = ns.Locator.ResolveContext()
         local posStr = (px and py) and string.format("%.3f, %.3f", px, py) or "n/a"
@@ -236,6 +258,9 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1)
         end
         ns.OptionsPanel.Create()
         ns.ActionBar.Create()
+        if ns.Detector and ns.Detector.SyncEvents then
+            ns.Detector.SyncEvents()
+        end
 
         SLASH_SENTINELWARHORN1 = "/warhorn"
         SlashCmdList.SENTINELWARHORN = HandleSlash
@@ -252,6 +277,9 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1)
         end
         if ns.ActionBar and ns.ActionBar.Refresh then
             ns.ActionBar.Refresh()
+        end
+        if ns.OmwSlot and ns.OmwSlot.ApplyPending then
+            ns.OmwSlot.ApplyPending()
         end
         if ns.OptionsPanel and ns.OptionsPanel.RefreshIfShown then
             ns.OptionsPanel.RefreshIfShown()

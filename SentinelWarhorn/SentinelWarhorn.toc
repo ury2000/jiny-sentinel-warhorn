@@ -20,6 +20,8 @@ Theme.lua
 Data\Battlegrounds.lua
 Engine\Locator.lua
 Engine\Announcer.lua
+Engine\Detector.lua
 UI\ActionBar.lua
+UI\OmwSlot.lua
 UI\OptionsPanel.lua
 Core.lua

@@ -624,6 +624,17 @@ function OptionsPanel.Create()
     y = CreateCheckbox(content, L.OPT_SHOW_CLEAR, L.OPT_SHOW_CLEAR_DESC,
         function() return ns.db.showClear end,
         function(v) ns.db.showClear = v end, 16, y)
+    y = CreateCheckbox(content, L.OPT_ENABLE_OMW, L.OPT_ENABLE_OMW_DESC,
+        function() return ns.db.enableOmw ~= false end,
+        function(v)
+            ns.db.enableOmw = v
+            if ns.Detector and ns.Detector.SyncEvents then
+                ns.Detector.SyncEvents()
+            end
+            if ns.OmwSlot and ns.OmwSlot.Refresh then
+                ns.OmwSlot.Refresh()
+            end
+        end, 16, y)
     y = CreateCheckbox(content, L.OPT_USE_SHORT, L.OPT_USE_SHORT_DESC,
         function() return ns.db.useShortNames end,
         function(v) ns.db.useShortNames = v end, 16, y)

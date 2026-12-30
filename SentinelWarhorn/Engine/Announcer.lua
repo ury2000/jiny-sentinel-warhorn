@@ -65,6 +65,13 @@ function Announcer.FormatMessage(kind, zoneLabel, count)
         tpl = "{zone} clear"
     elseif kind == "clear" then
         tpl = db.templateClear or Announcer.DEFAULT_TEMPLATES.clear
+    elseif kind == "omw" then
+        if zoneLabel and zoneLabel ~= "" then
+            return SanitizeChatText(zoneLabel .. " omw")
+        end
+        return "omw"
+    elseif kind == "omwBare" then
+        return "omw"
     else
         tpl = db.templateInc or Announcer.DEFAULT_TEMPLATES.inc
     end
