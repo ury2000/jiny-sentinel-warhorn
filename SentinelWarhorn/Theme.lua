@@ -192,8 +192,8 @@ Theme.ButtonStyles = {
         hoverBg = Hex("14332a"), hoverBorder = Hex("2c856a"), hoverText = Hex("a7f3d0"),
     },
     clearCombat = {
-        bg = Hex("423308"), border = Hex("facc15"), text = Hex("fef08a"),
-        hoverBg = Hex("57430a"), hoverBorder = Hex("fde047"), hoverText = Hex("ffffff"),
+        bg = Hex("423308"), border = Hex("423308"), text = Hex("fef08a"),
+        hoverBg = Hex("57430a"), hoverBorder = Hex("57430a"), hoverText = Hex("ffffff"),
     },
     omwIdle = {
         bg = Hex("141b26"), border = Hex("283446"), text = Hex("8c9eb5"),
