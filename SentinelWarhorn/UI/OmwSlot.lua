@@ -43,27 +43,24 @@ local function GetMountIcon()
     return DEFAULT_MOUNT_ICON
 end
 
-local function ApplyMonochromeIcon(tex, color, alpha)
+local function ApplyMountIcon(tex, alpha)
     if not tex then
         return
     end
     tex:SetTexture(GetMountIcon())
-    -- Tight crop removes Blizzard's square icon bezel
-    tex:SetTexCoord(0.14, 0.86, 0.14, 0.86)
+    -- Tight crop removes Blizzard's square icon bezel while preserving artwork identity
+    tex:SetTexCoord(0.10, 0.90, 0.10, 0.90)
     if tex.SetDesaturated then
-        tex:SetDesaturated(true)
+        tex:SetDesaturated(false)
     end
-    local r, g, b = ns.Theme.UnpackRGBA(color, 0.55, 0.62, 0.71, 1)
-    tex:SetVertexColor(r, g, b, alpha or 0.9)
+    tex:SetVertexColor(1, 1, 1, alpha or 0.95)
 end
 
 local container = nil
 local idleBtn = nil
-local activeWrap = nil
 local activePill = nil
 local activeBtn = nil
 local closeBtn = nil
-local leftFloat = nil
 local leftChevron = nil
 local leftIcon = nil
 local leftZoneText = nil
@@ -146,7 +143,7 @@ local function ApplyVisualState()
     if not enabled then
         StopTtlAnimation()
         idleBtn:Hide()
-        activeWrap:Hide()
+        activePill:Hide()
         container:Hide()
         return
     end
@@ -175,40 +172,41 @@ local function ApplyVisualState()
 
     if alert and alert.zoneLabel then
         idleBtn:Hide()
-        activeWrap:Show()
+        activePill:Show()
 
         local msg = ns.Announcer.FormatMessage("omw", alert.zoneLabel)
         SetSecureMacro(activeBtn, msg)
         activeBtn._omwMsg = msg
         activeBtn._rawAlert = alert.rawMsg or ""
 
-        ApplyMonochromeIcon(leftIcon, Theme.C.omwTextActive, 0.95)
+        ApplyMountIcon(leftIcon, 0.95)
         leftZoneText:SetText(alert.zoneLabel .. " ·")
         local zoneW = math.ceil((leftZoneText:GetStringWidth() or 24) + 2)
         leftZoneText:SetWidth(zoneW)
         local chevW = math.ceil((leftChevron:GetStringWidth() or 12) + 2)
-        leftFloat:SetSize(chevW + 4 + ICON_SIZE + 5 + zoneW, slotH)
+        leftChevron:SetWidth(chevW)
 
-        local activeLabelW = math.ceil((activeBtn.label:GetStringWidth() or 28) + 4)
-        local btnW = math.max(30, activeLabelW)
-        activeBtn:SetSize(btnW, slotH)
-        local pillW = 10 + btnW + 5 + 14 + 8
+        local activeLabelW = math.ceil((activeBtn.label:GetStringWidth() or 28) + 2)
+        local contentLeftW = 9 + chevW + 5 + ICON_SIZE + 5 + zoneW
+        local activeBtnW = contentLeftW + 6 + activeLabelW + 4
+        local pillW = activeBtnW + 24
+
+        activeBtn:SetSize(activeBtnW, slotH)
         activePill:SetSize(pillW, slotH)
-        activeWrap:SetSize(leftFloat:GetWidth() + 6 + pillW, slotH)
-        container:SetSize(activeWrap:GetWidth(), slotH)
+        container:SetSize(pillW, slotH)
 
         local remaining = (alert.expiresAt and GetTime) and (alert.expiresAt - GetTime()) or alert.duration
         StartTtlAnimation(remaining)
     else
         StopTtlAnimation()
-        activeWrap:Hide()
+        activePill:Hide()
         idleBtn:Show()
 
         local msg = ns.Announcer.FormatMessage("omwBare")
         SetSecureMacro(idleBtn, msg)
         idleBtn._omwMsg = msg
 
-        ApplyMonochromeIcon(idleBtn.icon, Theme.C.omwTextIdle, 0.85)
+        ApplyMountIcon(idleBtn.icon, 0.85)
         local labelW = math.ceil((idleBtn.label:GetStringWidth() or 28) + 2)
         local w = 10 + ICON_SIZE + 6 + labelW + 10
         idleBtn:SetSize(w, slotH)
@@ -281,7 +279,7 @@ function OmwSlot.Create(parentBar)
         self:SetBackdropColor(Theme.UnpackRGBA(st.hoverBg))
         self:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
         self.label:SetTextColor(Theme.UnpackRGBA(st.hoverText))
-        ApplyMonochromeIcon(idleIcon, st.hoverText, 1.0)
+        ApplyMountIcon(idleIcon, 1.0)
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:SetText(string.format(L.TT_OMW_IDLE, self._omwMsg or "omw"), 1, 1, 1, 1, true)
@@ -294,7 +292,7 @@ function OmwSlot.Create(parentBar)
         self:SetBackdropColor(Theme.UnpackRGBA(barBg))
         self:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
         self.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextIdle))
-        ApplyMonochromeIcon(idleIcon, Theme.C.omwTextIdle, 0.85)
+        ApplyMountIcon(idleIcon, 0.85)
         if GameTooltip then
             GameTooltip:Hide()
         end
@@ -315,20 +313,16 @@ function OmwSlot.Create(parentBar)
         end
     end)
 
-    -- State 1: Active (floating left context + solid right pill with OMW and X)
-    activeWrap = CreateFrame("Frame", nil, container)
-    activeWrap:SetSize(140, SLOT_H)
-    activeWrap:SetPoint("RIGHT", container, "RIGHT", 0, 0)
-    activeWrap:Hide()
-
-    activePill = CreateFrame("Frame", nil, activeWrap, "BackdropTemplate")
-    activePill:SetSize(64, SLOT_H)
-    activePill:SetPoint("RIGHT", activeWrap, "RIGHT", 0, 0)
+    -- State 1: Active (single expanded solid pill with >> icon zone · OMW X)
+    activePill = CreateFrame("Frame", nil, container, "BackdropTemplate")
+    activePill:SetSize(140, SLOT_H)
+    activePill:SetPoint("RIGHT", container, "RIGHT", 0, 0)
     Theme.ApplyBackdrop(activePill, Theme.C.omwBg, Theme.C.omwBorder, 1)
+    activePill:Hide()
 
     activeBtn = CreateFrame("Button", "SentinelWarhornOmwActiveBtn", activePill, "SecureActionButtonTemplate")
-    activeBtn:SetSize(32, SLOT_H)
-    activeBtn:SetPoint("LEFT", activePill, "LEFT", 10, 0)
+    activeBtn:SetSize(116, SLOT_H)
+    activeBtn:SetPoint("LEFT", activePill, "LEFT", 0, 0)
     activeBtn:RegisterForClicks("LeftButtonUp", "LeftButtonDown", "RightButtonUp")
     if activeBtn.SetAttribute then
         activeBtn:SetAttribute("useOnKeyDown", false)
@@ -337,9 +331,28 @@ function OmwSlot.Create(parentBar)
     activeBtn.label:SetFontObject(fonts.small)
     activeBtn.label:SetShadowOffset(1, -1)
     activeBtn.label:SetShadowColor(0, 0, 0, 0.9)
-    activeBtn.label:SetPoint("CENTER", activeBtn, "CENTER", 0, 0)
+    activeBtn.label:SetPoint("RIGHT", activeBtn, "RIGHT", -4, 0)
     activeBtn.label:SetText(L.BTN_OMW)
     activeBtn.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextActive))
+
+    leftChevron = activeBtn:CreateFontString(nil, "OVERLAY")
+    leftChevron:SetFontObject(fonts.small)
+    leftChevron:SetPoint("LEFT", activePill, "LEFT", 9, 0)
+    leftChevron:SetText(">>")
+    leftChevron:SetTextColor(Theme.UnpackRGBA(Theme.C.omwChevron))
+
+    leftIcon = activeBtn:CreateTexture(nil, "ARTWORK")
+    leftIcon:SetSize(ICON_SIZE, ICON_SIZE)
+    leftIcon:SetPoint("LEFT", leftChevron, "RIGHT", 5, 0)
+    ApplyMountIcon(leftIcon, 0.95)
+
+    leftZoneText = activeBtn:CreateFontString(nil, "OVERLAY")
+    leftZoneText:SetFontObject(fonts.small)
+    leftZoneText:SetShadowOffset(1, -1)
+    leftZoneText:SetShadowColor(0, 0, 0, 0.9)
+    leftZoneText:SetPoint("LEFT", leftIcon, "RIGHT", 5, 0)
+    leftZoneText:SetText("")
+    leftZoneText:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextActive))
 
     activeBtn:SetScript("OnEnter", function(self)
         local isForever = ns.db and ns.db.barStyle == "forever"
@@ -438,31 +451,8 @@ function OmwSlot.Create(parentBar)
         end)
     end
 
-    -- Floating transparent context to the left of activePill (no bg, no border)
-    leftFloat = CreateFrame("Frame", nil, activeWrap)
-    leftFloat:SetSize(72, SLOT_H)
-    leftFloat:SetPoint("RIGHT", activePill, "LEFT", -6, 0)
-
-    leftChevron = leftFloat:CreateFontString(nil, "OVERLAY")
-    leftChevron:SetFontObject(fonts.small)
-    leftChevron:SetPoint("LEFT", leftFloat, "LEFT", 0, 0)
-    leftChevron:SetText(">>")
-    leftChevron:SetTextColor(Theme.UnpackRGBA(Theme.C.omwChevron))
-
-    leftIcon = leftFloat:CreateTexture(nil, "ARTWORK")
-    leftIcon:SetSize(ICON_SIZE, ICON_SIZE)
-    leftIcon:SetPoint("LEFT", leftChevron, "RIGHT", 4, 0)
-    leftIcon:SetTexture(GetMountIcon())
-    leftIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    leftIcon:SetAlpha(0.95)
-
-    leftZoneText = leftFloat:CreateFontString(nil, "OVERLAY")
-    leftZoneText:SetFontObject(fonts.small)
-    leftZoneText:SetShadowOffset(1, -1)
-    leftZoneText:SetShadowColor(0, 0, 0, 0.9)
-    leftZoneText:SetPoint("LEFT", leftIcon, "RIGHT", 5, 0)
-    leftZoneText:SetText("")
-    leftZoneText:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextActive))
+    -- Ensure close button sits cleanly above the expanded active button
+    closeBtn:SetFrameLevel(activeBtn:GetFrameLevel() + 2)
 
     if not callbackRegistered and ns.Detector and ns.Detector.RegisterCallback then
         callbackRegistered = true
