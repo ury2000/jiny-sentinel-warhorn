@@ -268,7 +268,29 @@ function Announcer.Send(kind, count, explicitZoneId)
 
     local bg, autoZone = ns.Locator.ResolveContext()
     local targetZone, isManual
-    if explicitZoneId then
+    local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
+    local hasApplied = ns.state and ns.state.appliedHasZone == true
+    local appliedZoneId = ns.state and ns.state.appliedZoneId or nil
+
+    if inCombat and hasApplied then
+        if explicitZoneId and explicitZoneId ~= appliedZoneId then
+            local lockLabel = (ns.state and ns.state.appliedZoneLabel) or L.UNKNOWN_ZONE
+            ns.Print(string.format(L.MSG_ZONE_LOCKED_COMBAT, lockLabel))
+            return false
+        end
+        if appliedZoneId then
+            targetZone = ns.Battlegrounds.GetZone(bg, appliedZoneId)
+            if not targetZone then
+                local lockLabel = (ns.state and ns.state.appliedZoneLabel) or L.UNKNOWN_ZONE
+                ns.Print(string.format(L.MSG_ZONE_LOCKED_COMBAT, lockLabel))
+                return false
+            end
+            isManual = (ns.state and ns.state.appliedIsManual) and true or false
+        else
+            ns.Print(string.format(L.MSG_ZONE_LOCKED_COMBAT, L.UNKNOWN_ZONE))
+            return false
+        end
+    elseif explicitZoneId then
         targetZone = ns.Battlegrounds.GetZone(bg, explicitZoneId)
         isManual = (explicitZoneId ~= (autoZone and autoZone.id))
     else
@@ -322,7 +344,7 @@ function Announcer.Send(kind, count, explicitZoneId)
         end
     end
 
-    if isManual and db.autoResetAfterCall and not explicitZoneId then
+    if isManual and db.autoResetAfterCall and not explicitZoneId and not inCombat then
         ns.Locator.ClearManualOverride()
         if ns.ActionBar and ns.ActionBar.Refresh then
             ns.ActionBar.Refresh()

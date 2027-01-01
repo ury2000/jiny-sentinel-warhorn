@@ -111,6 +111,9 @@ local function PopulateZonePicker()
     local x = pad
     local db = ns.db or {}
     local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
+    if inCombat then
+        return false
+    end
     local channel = (db.channel ~= "LOCAL") and ns.Announcer.ResolveChatChannel() or nil
     local slashPrefix = channel and ns.Announcer.GetSlashPrefix(channel) or nil
 
@@ -127,6 +130,11 @@ local function PopulateZonePicker()
                 local hadMacro = self._hasMacro
                 ActionBar.HidePopup()
                 if not zid then
+                    return
+                end
+                if InCombatLockdown and InCombatLockdown() then
+                    local lockLabel = (ns.state and ns.state.appliedHasZone and ns.state.appliedZoneLabel) or L.UNKNOWN_ZONE
+                    ns.Print(string.format(L.MSG_ZONE_LOCKED_COMBAT, lockLabel))
                     return
                 end
                 if call then
@@ -515,12 +523,72 @@ local function UpdateLayout()
     bar:SetSize(x + groupW + PAD_X, barH)
 end
 
+local function GetDisplayZoneState(inCombat, bg, autoZone, method)
+    if inCombat and ns.state and ns.state.appliedHasZone then
+        local zId = ns.state.appliedZoneId
+        local isUnknown = (zId == nil)
+        local isManual = ns.state.appliedIsManual and true or false
+        local isSticky = (not isManual) and (ns.state.appliedMethod == "sticky")
+        return zId, ns.state.appliedZoneLabel, ns.state.appliedZoneName, isManual, isUnknown, isSticky
+    end
+    local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
+    if not targetZone then
+        return nil, nil, nil, false, true, false
+    end
+    local isSticky = (not isManual) and (method == "sticky")
+    local zLabel = ns.Battlegrounds.GetZoneLabel(targetZone, true)
+    local zName = targetZone.name or targetZone.short
+    return targetZone.id, zLabel, zName, isManual, false, isSticky
+end
+
+local function ApplyZoneBadgeLabel(zoneLabel, isManual, isUnknown, isSticky)
+    if not bar or not bar.zoneBadge then
+        return
+    end
+    local L = ns.L
+    local badgeText
+    if isUnknown or not zoneLabel then
+        badgeText = L.UNKNOWN_ZONE
+    elseif isManual then
+        badgeText = L.MANUAL_TAG .. ": " .. zoneLabel
+    elseif isSticky then
+        badgeText = L.STICKY_PREFIX .. zoneLabel
+    else
+        badgeText = zoneLabel
+    end
+
+    bar.zoneBadge.label:SetText(badgeText)
+    local desiredW = math.ceil((bar.zoneBadge.label:GetStringWidth() or 28) + 16)
+    if desiredW < ZONE_BADGE_MIN_W then
+        desiredW = ZONE_BADGE_MIN_W
+    elseif desiredW > (isManual and (ZONE_BADGE_MAX_W + 28) or ZONE_BADGE_MAX_W) then
+        desiredW = isManual and (ZONE_BADGE_MAX_W + 28) or ZONE_BADGE_MAX_W
+    end
+    bar.zoneBadge:SetWidth(desiredW)
+end
+
 local function MakeActionTooltip(kind, count, isHelp)
     return function()
         local L = ns.L
-        local msg = ns.Announcer.GetPreviewMessage(kind, count)
+        local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
+        local msg
+        local hasLockedZone = true
+        if inCombat and ns.state and ns.state.appliedHasZone then
+            local lockLabel = ns.state.appliedZoneLabel
+            hasLockedZone = (ns.state.appliedZoneId ~= nil and lockLabel ~= nil)
+            msg = ns.Announcer.FormatMessage(kind, lockLabel or L.UNKNOWN_ZONE, count)
+        else
+            msg = ns.Announcer.GetPreviewMessage(kind, count)
+        end
         local fmt = isHelp and L.TT_HELP or L.TT_INC_FMT
         local text = string.format(fmt, msg)
+        if inCombat then
+            if not hasLockedZone then
+                text = "|cfff87171" .. string.format(L.MSG_ZONE_LOCKED_COMBAT, L.UNKNOWN_ZONE) .. "|r"
+            else
+                text = text .. "\n|cfff87171" .. L.TT_CALL_COMBAT_LOCKED .. "|r"
+            end
+        end
         if not isHelp then
             local bindMap = {
                 inc1 = "SENTINELWARHORN_INC_1",
@@ -635,6 +703,14 @@ function ActionBar.Create()
     zoneBadge._gloss:Hide()
 
     zoneBadge:SetScript("OnMouseUp", function(_, button)
+        if button ~= "RightButton" and button ~= "LeftButton" then
+            return
+        end
+        if InCombatLockdown and InCombatLockdown() then
+            local lockLabel = (ns.state and ns.state.appliedHasZone and ns.state.appliedZoneLabel) or L.UNKNOWN_ZONE
+            ns.Print(string.format(L.MSG_ZONE_LOCKED_COMBAT, lockLabel))
+            return
+        end
         if button == "RightButton" then
             ActionBar.HidePopup()
             if ns.state and ns.state.manualZoneId and SentinelWarhorn_ResetAuto then
@@ -645,19 +721,24 @@ function ActionBar.Create()
         end
     end)
     zoneBadge:SetScript("OnEnter", function(self)
+        local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
         local bg, autoZone, method = ns.Locator.ResolveContext()
-        local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
-        local zName = targetZone and (targetZone.name or targetZone.short) or L.NO_ZONE
-        local zShort = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, true) or L.UNKNOWN_ZONE
+        local dispId, dispLabel, dispName, isManual, isUnknown, isSticky = GetDisplayZoneState(inCombat, bg, autoZone, method)
+        local zName = dispName or L.NO_ZONE
+        local zShort = dispLabel or L.UNKNOWN_ZONE
         local bgName = bg and bg.name or "BG"
         local hint
-        if InCombatLockdown and InCombatLockdown() then
+        if inCombat then
             hint = "|cfff87171" .. L.TT_ZONE_COMBAT .. "|r"
+            if autoZone and autoZone.id ~= dispId then
+                local realLabel = ns.Battlegrounds.GetZoneLabel(autoZone, true)
+                hint = hint .. "\n|cfffde68a" .. string.format(L.TT_ZONE_COMBAT_REAL_POS, realLabel) .. "|r"
+            end
         elseif isManual then
             hint = "|cfffde68a" .. L.TT_ZONE_MANUAL .. "|r"
-        elseif not targetZone then
+        elseif isUnknown then
             hint = "|cff94a3b8" .. L.TT_ZONE_UNKNOWN .. "|r"
-        elseif method == "sticky" then
+        elseif isSticky then
             hint = "|cff94a3b8" .. string.format(L.TT_ZONE_STICKY, zName) .. "|r"
         else
             hint = "|cff94a3b8" .. L.TT_ZONE_BTN .. "|r"
@@ -709,6 +790,17 @@ function ActionBar.Create()
         btn.tooltipFunc = MakeActionTooltip(kind, count, isHelp)
         btn:SetScript("PostClick", function(self, _, down)
             if down then
+                return
+            end
+            local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
+            if inCombat and not self._hasMacro then
+                local lockLabel = (ns.state and ns.state.appliedHasZone and ns.state.appliedZoneLabel) or ns.L.UNKNOWN_ZONE
+                if not (ns.state and ns.state.appliedHasZone and ns.state.appliedZoneId) then
+                    ns.Print(string.format(ns.L.MSG_ZONE_LOCKED_COMBAT, lockLabel))
+                    return
+                end
+                local c = self._isCustomInput and GetCustomCount() or self._callCount
+                ns.Print(string.format(ns.L.MSG_SENT_PREVIEW, ns.Announcer.FormatMessage(self._callKind, lockLabel, c)))
                 return
             end
             local bg, autoZone = ns.Locator.ResolveContext()
@@ -778,7 +870,14 @@ function ActionBar.Create()
     bar.btnSend = CreateCalloutButton(inputGroup, "SentinelWarhornBtnSend", "primary", fonts.small, 46, L.BTN_SEND, "inc", 1, false)
     bar.btnSend._isCustomInput = true
     bar.btnSend.tooltipFunc = function()
-        return string.format(L.TT_SEND_CUSTOM, ns.Announcer.GetPreviewMessage("inc", GetCustomCount()))
+        local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
+        local msg
+        if inCombat and ns.state and ns.state.appliedHasZone then
+            msg = ns.Announcer.FormatMessage("inc", ns.state.appliedZoneLabel or L.UNKNOWN_ZONE, GetCustomCount())
+        else
+            msg = ns.Announcer.GetPreviewMessage("inc", GetCustomCount())
+        end
+        return string.format(L.TT_SEND_CUSTOM, msg)
     end
     bar.btnInputClear = CreateCalloutButton(inputGroup, "SentinelWarhornBtnInputClear", "clear", fonts.small, 42, L.BTN_CLEAR, "clear", nil, false)
 
@@ -853,14 +952,13 @@ function ActionBar.SetCombatState(inCombat)
         return
     end
     local bg, autoZone, method = ns.Locator.ResolveContext()
-    local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
-    local isUnknown = (targetZone == nil)
-    local isSticky = (not isManual) and (method == "sticky")
+    local _, dispLabel, _, isManual, isUnknown, isSticky = GetDisplayZoneState(inCombat, bg, autoZone, method)
+    ApplyZoneBadgeLabel(dispLabel, isManual, isUnknown, isSticky)
     ApplyZoneBadgeStyle(inCombat, isManual, isUnknown, isSticky)
     UpdateLayout()
 end
 
-function ActionBar.UpdateSecureAttributes(cachedBg, cachedAutoZone, hasContext)
+function ActionBar.UpdateSecureAttributes(cachedBg, cachedAutoZone, hasContext, cachedMethod)
     if not bar then
         return
     end
@@ -890,13 +988,13 @@ function ActionBar.UpdateSecureAttributes(cachedBg, cachedAutoZone, hasContext)
 
     -- Resolve BG zone and chat channel once instead of per button
     local db = ns.db or {}
-    local bg, autoZone
+    local bg, autoZone, method
     if hasContext then
-        bg, autoZone = cachedBg, cachedAutoZone
+        bg, autoZone, method = cachedBg, cachedAutoZone, cachedMethod
     else
-        bg, autoZone = ns.Locator.ResolveContext()
+        bg, autoZone, method = ns.Locator.ResolveContext()
     end
-    local targetZone = ns.Locator.GetTargetZone(bg, autoZone)
+    local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
     local zoneLabel = targetZone and ns.Battlegrounds.GetZoneLabel(targetZone, true) or nil
     local channel = (db.channel ~= "LOCAL") and ns.Announcer.ResolveChatChannel() or nil
     local slashPrefix = channel and ns.Announcer.GetSlashPrefix(channel) or nil
@@ -930,62 +1028,48 @@ function ActionBar.UpdateSecureAttributes(cachedBg, cachedAutoZone, hasContext)
             end
         end
     end
+
+    if ns.state then
+        ns.state.appliedHasZone = true
+        ns.state.appliedZoneId = targetZone and targetZone.id or nil
+        ns.state.appliedZoneLabel = zoneLabel
+        ns.state.appliedZoneName = targetZone and (targetZone.name or targetZone.short) or nil
+        ns.state.appliedIsManual = isManual and true or false
+        ns.state.appliedMethod = method
+    end
 end
 
 function ActionBar.Refresh()
     if not bar then
         return
     end
-    local L = ns.L
-    local Theme = ns.Theme
     local db = ns.db or {}
 
     bar:SetScale(tonumber(db.scale) or 1.0)
     bar:SetAlpha(tonumber(db.alpha) or 1.0)
 
+    local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
     local bg, autoZone, method = ns.Locator.ResolveContext()
-    ActionBar.UpdateSecureAttributes(bg, autoZone, true)
-    local targetZone, isManual = ns.Locator.GetTargetZone(bg, autoZone)
-    local isUnknown = (targetZone == nil)
-    local isSticky = (not isManual) and (method == "sticky")
-    local badgeText
-    if isUnknown then
-        badgeText = L.UNKNOWN_ZONE
-    else
-        local zoneText = ns.Battlegrounds.GetZoneLabel(targetZone, true)
-        if isManual then
-            badgeText = L.MANUAL_TAG .. ": " .. zoneText
-        elseif isSticky then
-            badgeText = L.STICKY_PREFIX .. zoneText
-        else
-            badgeText = zoneText
-        end
-    end
-
-    bar.zoneBadge.label:SetText(badgeText)
-    local desiredW = math.ceil((bar.zoneBadge.label:GetStringWidth() or 28) + 16)
-    if desiredW < ZONE_BADGE_MIN_W then
-        desiredW = ZONE_BADGE_MIN_W
-    elseif desiredW > (isManual and (ZONE_BADGE_MAX_W + 28) or ZONE_BADGE_MAX_W) then
-        desiredW = isManual and (ZONE_BADGE_MAX_W + 28) or ZONE_BADGE_MAX_W
-    end
-    bar.zoneBadge:SetWidth(desiredW)
+    ActionBar.UpdateSecureAttributes(bg, autoZone, true, method)
+    local _, dispLabel, _, isManual, isUnknown, isSticky = GetDisplayZoneState(inCombat, bg, autoZone, method)
+    ApplyZoneBadgeLabel(dispLabel, isManual, isUnknown, isSticky)
 
     if bar.btnSend and bar.btnSend.SetStyle then
         bar.btnSend:SetStyle("primary")
     end
     ApplyBarStyle()
-    local inCombat = (InCombatLockdown and InCombatLockdown()) and true or false
     ApplyZoneBadgeStyle(inCombat, isManual, isUnknown, isSticky)
     UpdateGripVisual()
 
     UpdateLayout()
 
     if zonePicker and zonePicker:IsShown() then
-        if pendingCall and targetZone then
-            ActionBar.HidePopup()
-        else
-            PopulateZonePicker()
+        if not inCombat then
+            if pendingCall and not isUnknown then
+                ActionBar.HidePopup()
+            else
+                PopulateZonePicker()
+            end
         end
     end
 
