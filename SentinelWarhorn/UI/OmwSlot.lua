@@ -15,20 +15,6 @@ local function GetBarVisuals(isForever)
     return Theme.C.bgWindow, Theme.C.borderWindow, 24, 6
 end
 
-local function ApplyMonochromeIcon(tex, color, alpha)
-    if not tex then
-        return
-    end
-    tex:SetTexture(GetMountIcon())
-    -- Tight crop removes Blizzard's square icon bezel
-    tex:SetTexCoord(0.14, 0.86, 0.14, 0.86)
-    if tex.SetDesaturated then
-        tex:SetDesaturated(true)
-    end
-    local r, g, b = ns.Theme.UnpackRGBA(color, 0.55, 0.62, 0.71, 1)
-    tex:SetVertexColor(r, g, b, alpha or 0.9)
-end
-
 local RACE_MOUNT_ICONS = {
     Human    = "Interface\\Icons\\Ability_Mount_RidingHorse",
     Dwarf    = "Interface\\Icons\\Ability_Mount_MountainRam",
@@ -55,6 +41,20 @@ local function GetMountIcon()
         end
     end
     return DEFAULT_MOUNT_ICON
+end
+
+local function ApplyMonochromeIcon(tex, color, alpha)
+    if not tex then
+        return
+    end
+    tex:SetTexture(GetMountIcon())
+    -- Tight crop removes Blizzard's square icon bezel
+    tex:SetTexCoord(0.14, 0.86, 0.14, 0.86)
+    if tex.SetDesaturated then
+        tex:SetDesaturated(true)
+    end
+    local r, g, b = ns.Theme.UnpackRGBA(color, 0.55, 0.62, 0.71, 1)
+    tex:SetVertexColor(r, g, b, alpha or 0.9)
 end
 
 local container = nil
@@ -197,7 +197,8 @@ local function ApplyVisualState()
         activeWrap:SetSize(leftFloat:GetWidth() + 6 + pillW, slotH)
         container:SetSize(activeWrap:GetWidth(), slotH)
 
-        StartTtlAnimation(alert.duration)
+        local remaining = (alert.expiresAt and GetTime) and (alert.expiresAt - GetTime()) or alert.duration
+        StartTtlAnimation(remaining)
     else
         StopTtlAnimation()
         activeWrap:Hide()

@@ -205,9 +205,44 @@ local function IsAmbiguousAtMatch(rawMsg, idx, tokenCount)
     return true
 end
 
+local function IsSecretValue(val)
+    if issecretvalue and issecretvalue(val) then
+        return true
+    end
+    return false
+end
+
+local function IsSelfSender(senderGUID, senderName)
+    if senderGUID and not IsSecretValue(senderGUID) and UnitGUID then
+        local myGUID = UnitGUID("player")
+        if myGUID and not IsSecretValue(myGUID) then
+            return senderGUID == myGUID
+        end
+    end
+    if not IsSecretValue(senderName) and type(senderName) == "string" and UnitName then
+        local myName, myRealm = UnitName("player")
+        if myName and not IsSecretValue(myName) then
+            local sName, sRealm = senderName:match("^([^%-]+)%-(.+)$")
+            if sName then
+                local normMyRealm = (GetNormalizedRealmName and GetNormalizedRealmName()) or myRealm
+                if normMyRealm and not IsSecretValue(normMyRealm) and normMyRealm ~= "" then
+                    return string.lower(sName) == string.lower(myName)
+                        and string.lower(sRealm) == string.lower(normMyRealm)
+                end
+            else
+                return string.lower(senderName) == string.lower(myName)
+            end
+        end
+    end
+    return false
+end
+
 -- Returns: flag, zone, count
--- flag: "OMW_ON" | "CLEAR" | "QUESTION" | "SAME_ZONE" | "NO_ZONE" | "NO_INTENT"
+-- flag: "OMW_ON" | "CLEAR" | "QUESTION" | "SAME_ZONE" | "NO_ZONE" | "NO_INTENT" | "SECRET_MSG"
 function Detector.Analyze(msg, bg, currentZoneId)
+    if IsSecretValue(msg) then
+        return "SECRET_MSG", nil, nil
+    end
     if type(msg) ~= "string" or not bg then
         return "NO_ZONE", nil, nil
     end
@@ -371,11 +406,14 @@ function Detector.MarkSent(msg)
     Notify("OMW_SENT", { alert = prev, msg = msg or "omw" })
 end
 
-local function ProcessIncoming(rawMsg, senderGUID, bgOverride, zoneOverride)
+local function ProcessIncoming(rawMsg, senderGUID, bgOverride, zoneOverride, senderName)
     if not ns.db or ns.db.enableOmw ~= true then
         return "DISABLED", nil, nil
     end
-    if senderGUID and UnitGUID and senderGUID == UnitGUID("player") then
+    if IsSecretValue(rawMsg) then
+        return "SECRET_MSG", nil, nil
+    end
+    if IsSelfSender(senderGUID, senderName) then
         return "SELF", nil, nil
     end
 
@@ -415,12 +453,12 @@ function Detector.TriggerFromText(rawMsg)
     return flag, zone, count
 end
 
-eventFrame:SetScript("OnEvent", function(_, event, arg1, _, _, _, _, _, _, _, _, _, _, arg12)
+eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, _, _, _, arg12)
     if event == "CHAT_MSG_INSTANCE_CHAT"
         or event == "CHAT_MSG_INSTANCE_CHAT_LEADER"
         or event == "CHAT_MSG_RAID"
         or event == "CHAT_MSG_RAID_LEADER" then
-        ProcessIncoming(arg1, arg12)
+        ProcessIncoming(arg1, arg12, nil, nil, arg2)
     end
 end)
 
