@@ -5,6 +5,9 @@ local DEFAULTS = {
     locked = false,
     showClear = true,
     enableOmw = false,
+    pingMode = "tauren",
+    pingChannel = "Master",
+    pingCustomId = "",
     inputMode = false,
     channel = "AUTO",
     previewBG = "AB",
@@ -281,6 +284,9 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1)
         ns.ActionBar.Create()
         if ns.Detector and ns.Detector.SyncEvents then
             ns.Detector.SyncEvents()
+        end
+        if ns.SoundPing and ns.SoundPing.AttachDetector then
+            ns.SoundPing.AttachDetector()
         end
 
         SLASH_SENTINELWARHORN1 = "/warhorn"
