@@ -221,10 +221,14 @@ function Locator.GetTargetZone(bg, autoZone)
     return autoZone, false
 end
 
-function Locator.ClearManualOverride()
+function Locator.ClearManualOverride(force)
+    if not force and InCombatLockdown and InCombatLockdown() then
+        return false
+    end
     if ns.state then
         ns.state.manualZoneId = nil
     end
+    return true
 end
 
 function Locator.ClearStickyZone()
@@ -234,12 +238,19 @@ function Locator.ClearStickyZone()
 end
 
 function Locator.SetManualOverride(zoneId)
+    if InCombatLockdown and InCombatLockdown() then
+        return false
+    end
     if ns.state then
         ns.state.manualZoneId = zoneId
     end
+    return true
 end
 
 function Locator.CycleZone()
+    if InCombatLockdown and InCombatLockdown() then
+        return nil
+    end
     local bg, autoZone = Locator.ResolveContext()
     if not bg or not bg.zones or #bg.zones == 0 then
         return nil

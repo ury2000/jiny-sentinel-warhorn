@@ -30,6 +30,12 @@ ns.state = {
     lastBGId = nil,
     lastRealZoneId = nil,
     lastAutoSubzoneId = nil,
+    appliedHasZone = false,
+    appliedZoneId = nil,
+    appliedZoneLabel = nil,
+    appliedZoneName = nil,
+    appliedIsManual = false,
+    appliedMethod = nil,
 }
 
 function ns.Print(msg)
@@ -70,18 +76,35 @@ function SentinelWarhorn_ToggleBar()
     ns.ActionBar.Toggle()
 end
 
+local function GetLockedZoneDisplayLabel()
+    if ns.state and ns.state.appliedHasZone and ns.state.appliedZoneLabel then
+        return ns.state.appliedZoneLabel
+    end
+    return (ns.L and ns.L.UNKNOWN_ZONE) or "?"
+end
+
 function SentinelWarhorn_ResetAuto()
+    if InCombatLockdown and InCombatLockdown() then
+        ns.Print(string.format(ns.L.MSG_ZONE_LOCKED_COMBAT, GetLockedZoneDisplayLabel()))
+        return false
+    end
     ns.Locator.ClearManualOverride()
     ns.ActionBar.Refresh()
     ns.Print(ns.L.MSG_AUTO_RESET)
+    return true
 end
 
 function SentinelWarhorn_CycleZone()
+    if InCombatLockdown and InCombatLockdown() then
+        ns.Print(string.format(ns.L.MSG_ZONE_LOCKED_COMBAT, GetLockedZoneDisplayLabel()))
+        return false
+    end
     local nextZone = ns.Locator.CycleZone()
     if nextZone then
         local label = ns.Battlegrounds.GetZoneLabel(nextZone, true)
         ns.Print(label .. " - " .. (nextZone.name or label))
     end
+    return nextZone ~= nil
 end
 
 function SentinelWarhorn_OnAddonCompartmentClick(_, button)
@@ -154,7 +177,7 @@ local function HandleZoneUpdate(fromZoneEvent)
     if newBGId ~= ns.state.lastBGId then
         ns.state.lastBGId = newBGId
         ns.state.lastAutoSubzoneId = nil
-        ns.Locator.ClearManualOverride()
+        ns.Locator.ClearManualOverride(true)
         ns.Locator.ClearStickyZone()
         if ns.Detector and ns.Detector.ClearAlert then
             ns.Detector.ClearAlert("bg_changed")
