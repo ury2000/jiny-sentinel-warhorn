@@ -263,7 +263,7 @@ local function CreateCheckbox(parent, label, desc, getFunc, setFunc, x, y)
     return y - stepH
 end
 
-local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, getLabel, y)
+local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, getLabel, y, openUpward)
     local Theme = ns.Theme
     local fonts = Theme.Fonts()
 
@@ -318,7 +318,11 @@ local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, 
     local popup = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     popup:SetFrameStrata("DIALOG")
     popup:SetFrameLevel(parent:GetFrameLevel() + 20)
-    popup:SetPoint("TOPLEFT", prevBtn, "BOTTOMLEFT", 0, -2)
+    if openUpward then
+        popup:SetPoint("BOTTOMLEFT", prevBtn, "TOPLEFT", 0, 2)
+    else
+        popup:SetPoint("TOPLEFT", prevBtn, "BOTTOMLEFT", 0, -2)
+    end
     popup:SetWidth(278)
     popup:Hide()
     Theme.ApplyBackdrop(popup, Theme.C.bgPopup, Theme.C.borderWindow, 1)
@@ -1273,27 +1277,20 @@ function OptionsPanel.Create()
 
     -- Alert Ping Sound section inside Advanced Options (decoupled via ns.SoundPing)
     local function GetSoundModeLabel(key)
+        local norm = (key == "soundkit" or key == "filedata") and "custom" or key
         local map = {
             tauren = L.SOUND_MODE_TAUREN,
             bell = L.SOUND_MODE_BELL,
-            soundkit = L.SOUND_MODE_SOUNDKIT,
-            filedata = L.SOUND_MODE_FILEDATA,
+            custom = L.SOUND_MODE_CUSTOM,
             off = L.SOUND_MODE_OFF,
         }
-        return map[key] or key
-    end
-
-    local function GetSoundChannelLabel(key)
-        if key == "SFX" then
-            return L.SOUND_CH_SFX
-        end
-        return L.SOUND_CH_MASTER
+        return map[norm] or norm
     end
 
     local soundWrap = CreateFrame("Frame", nil, advBody)
     soundWrap:SetPoint("TOPLEFT", keysWrap, "BOTTOMLEFT", 0, -10)
     soundWrap:SetPoint("TOPRIGHT", keysWrap, "BOTTOMRIGHT", 0, -10)
-    soundWrap:SetHeight(170)
+    soundWrap:SetHeight(140)
 
     local sy = CreateSectionHeader(soundWrap, L.OPT_SECTION_SOUND, 0)
     local soundHint = soundWrap:CreateFontString(nil, "OVERLAY")
@@ -1306,22 +1303,20 @@ function OptionsPanel.Create()
     sy = sy - 28
 
     sy = CreateSelectorRow(soundWrap, L.OPT_SOUND_MODE,
-        function() return ns.SoundPing and ns.SoundPing.MODES or { "tauren", "bell", "soundkit", "filedata", "off" } end,
-        function() return (ns.db and ns.db.pingMode) or "tauren" end,
+        function() return ns.SoundPing and ns.SoundPing.MODES or { "tauren", "bell", "custom", "off" } end,
+        function()
+            local m = (ns.db and ns.db.pingMode) or "tauren"
+            if m == "soundkit" or m == "filedata" then
+                return "custom"
+            end
+            return m
+        end,
         function(val)
             ns.db.pingMode = val
         end,
         GetSoundModeLabel,
-        sy)
-
-    sy = CreateSelectorRow(soundWrap, L.OPT_SOUND_CHANNEL,
-        function() return ns.SoundPing and ns.SoundPing.CHANNELS or { "Master", "SFX" } end,
-        function() return (ns.db and ns.db.pingChannel) or "Master" end,
-        function(val)
-            ns.db.pingChannel = val
-        end,
-        GetSoundChannelLabel,
-        sy)
+        sy,
+        true)
 
     local soundIdLbl = soundWrap:CreateFontString(nil, "OVERLAY")
     soundIdLbl:SetFontObject(fonts.body)
@@ -1335,7 +1330,7 @@ function OptionsPanel.Create()
     soundIdBox:SetSize(130, 24)
     soundIdBox:SetPoint("TOPLEFT", soundWrap, "TOPLEFT", 228, sy)
     soundIdBox:SetAutoFocus(false)
-    soundIdBox:SetMaxLetters(12)
+    soundIdBox:SetMaxLetters(32)
     soundIdBox:SetFontObject(fonts.body)
     soundIdBox:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
     soundIdBox:SetTextInsets(8, 8, 0, 0)
@@ -1407,7 +1402,7 @@ function OptionsPanel.Create()
         CloseActivePopup()
         CommitSoundId(soundIdBox)
         if ns.SoundPing and ns.SoundPing.Preview then
-            ns.SoundPing.Preview(ns.db.pingMode, ns.db.pingCustomId, ns.db.pingChannel)
+            ns.SoundPing.Preview(ns.db.pingMode, ns.db.pingCustomId)
         end
     end)
     soundTestBtn:SetSize(138, 24)

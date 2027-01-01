@@ -6,7 +6,6 @@ local DEFAULTS = {
     showClear = true,
     enableOmw = false,
     pingMode = "tauren",
-    pingChannel = "Master",
     pingCustomId = "",
     inputMode = false,
     channel = "AUTO",

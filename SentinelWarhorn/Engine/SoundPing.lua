@@ -3,8 +3,8 @@ local ADDON, ns = ...
 local SoundPing = {}
 ns.SoundPing = SoundPing
 
-SoundPing.MODES = { "tauren", "bell", "soundkit", "filedata", "off" }
-SoundPing.CHANNELS = { "Master", "SFX" }
+SoundPing.MODES = { "tauren", "bell", "custom", "off" }
+SoundPing.DEFAULT_CHANNEL = "Master"
 SoundPing.DEFAULT_COOLDOWN = 2.5
 
 SoundPing.BUILTIN_FILES = {
@@ -15,15 +15,29 @@ SoundPing.BUILTIN_FILES = {
 local lastPlayedAt = {}
 local detectorAttached = false
 
+local function NormalizeMode(mode)
+    if mode == "soundkit" or mode == "filedata" then
+        return "custom"
+    end
+    if mode == "tauren" or mode == "bell" or mode == "custom" or mode == "off" then
+        return mode
+    end
+    return "tauren"
+end
+
 function SoundPing.SanitizeId(raw)
     if raw == nil then
         return nil
     end
     local str = tostring(raw):gsub("^%s+", ""):gsub("%s+$", "")
-    if str == "" or not str:match("^%d+$") then
+    if str == "" then
         return nil
     end
-    local id = tonumber(str)
+    local numStr = str:match("^(%d+)$") or str:match("(%d+)")
+    if not numStr then
+        return nil
+    end
+    local id = tonumber(numStr)
     if not id or id <= 0 then
         return nil
     end
@@ -32,20 +46,13 @@ end
 
 function SoundPing.GetConfig()
     local db = ns.db or {}
-    local mode = db.pingMode
-    if mode ~= "tauren" and mode ~= "bell" and mode ~= "soundkit" and mode ~= "filedata" and mode ~= "off" then
-        mode = "tauren"
-    end
-    local channel = db.pingChannel
-    if channel ~= "Master" and channel ~= "SFX" then
-        channel = "Master"
-    end
+    local mode = NormalizeMode(db.pingMode)
     local customId = SoundPing.SanitizeId(db.pingCustomId)
-    return mode, customId, channel
+    return mode, customId, SoundPing.DEFAULT_CHANNEL
 end
 
 function SoundPing.IsCustomMode(mode)
-    return mode == "soundkit" or mode == "filedata"
+    return NormalizeMode(mode) == "custom"
 end
 
 function SoundPing.CanPlay(eventKey, cooldownSec)
@@ -62,52 +69,61 @@ function SoundPing.CanPlay(eventKey, cooldownSec)
     return true
 end
 
+local function TryPlayKit(id, ch)
+    if not PlaySound then
+        return false
+    end
+    local ok, willPlay = pcall(PlaySound, id, ch)
+    return ok and willPlay ~= false
+end
+
+local function TryPlayFile(idOrPath, ch)
+    if not PlaySoundFile then
+        return false
+    end
+    local ok, willPlay = pcall(PlaySoundFile, idOrPath, ch)
+    return ok and willPlay ~= false
+end
+
 function SoundPing.PlaySoundSpec(mode, customId, channel)
-    if mode == "off" then
+    local normMode = NormalizeMode(mode)
+    if normMode == "off" then
         return false, "off"
     end
-    local ch = (channel == "SFX") and "SFX" or "Master"
+    local ch = (channel == "SFX") and "SFX" or SoundPing.DEFAULT_CHANNEL
 
-    local builtinPath = SoundPing.BUILTIN_FILES[mode]
+    local builtinPath = SoundPing.BUILTIN_FILES[normMode]
     if builtinPath then
-        if not PlaySoundFile then
-            return false, "no_api"
+        if TryPlayFile(builtinPath, ch) then
+            return true, "ok"
         end
-        local ok, willPlay = pcall(PlaySoundFile, builtinPath, ch)
-        if not ok or willPlay == false then
-            return false, "play_fail"
-        end
-        return true, "ok"
+        return false, "play_fail"
     end
 
-    if mode == "soundkit" then
+    if normMode == "custom" then
         local id = SoundPing.SanitizeId(customId)
         if not id then
             return false, "invalid_id"
         end
-        if not PlaySound then
+        if not PlaySound and not PlaySoundFile then
             return false, "no_api"
         end
-        local ok, willPlay = pcall(PlaySound, id, ch)
-        if not ok or willPlay == false then
-            return false, "play_fail"
-        end
-        return true, "ok"
-    end
+        -- SoundKitIDs are typically < 250k; FileDataIDs are typically larger.
+        -- Try the likelier API first, then fall back automatically if rejected.
+        local rawHint = type(customId) == "string" and string.lower(customId) or ""
+        local preferFile = rawHint:find("playsoundfile", 1, true) ~= nil
+            or (rawHint:find("playsound", 1, true) == nil and id >= 250000)
 
-    if mode == "filedata" then
-        local id = SoundPing.SanitizeId(customId)
-        if not id then
-            return false, "invalid_id"
+        if preferFile then
+            if TryPlayFile(id, ch) or TryPlayKit(id, ch) then
+                return true, "ok"
+            end
+        else
+            if TryPlayKit(id, ch) or TryPlayFile(id, ch) then
+                return true, "ok"
+            end
         end
-        if not PlaySoundFile then
-            return false, "no_api"
-        end
-        local ok, willPlay = pcall(PlaySoundFile, id, ch)
-        if not ok or willPlay == false then
-            return false, "play_fail"
-        end
-        return true, "ok"
+        return false, "play_fail"
     end
 
     return false, "invalid_mode"
@@ -116,7 +132,7 @@ end
 function SoundPing.Play(eventKey, overrideMode, cooldownSec)
     local mode, customId, channel = SoundPing.GetConfig()
     if overrideMode then
-        mode = overrideMode
+        mode = NormalizeMode(overrideMode)
     end
     if mode == "off" then
         return false, "off"
@@ -135,10 +151,10 @@ end
 function SoundPing.Preview(overrideMode, overrideCustomId, overrideChannel)
     local mode, customId, channel = SoundPing.GetConfig()
     if overrideMode ~= nil then
-        mode = overrideMode
+        mode = NormalizeMode(overrideMode)
     end
     if overrideCustomId ~= nil then
-        customId = SoundPing.SanitizeId(overrideCustomId)
+        customId = overrideCustomId
     end
     if overrideChannel ~= nil then
         channel = overrideChannel
