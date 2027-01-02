@@ -263,7 +263,7 @@ local function CreateCheckbox(parent, label, desc, getFunc, setFunc, x, y)
     return y - stepH
 end
 
-local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, getLabel, y)
+local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, getLabel, y, openUpward)
     local Theme = ns.Theme
     local fonts = Theme.Fonts()
 
@@ -318,7 +318,11 @@ local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, 
     local popup = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     popup:SetFrameStrata("DIALOG")
     popup:SetFrameLevel(parent:GetFrameLevel() + 20)
-    popup:SetPoint("TOPLEFT", prevBtn, "BOTTOMLEFT", 0, -2)
+    if openUpward then
+        popup:SetPoint("BOTTOMLEFT", prevBtn, "TOPLEFT", 0, 2)
+    else
+        popup:SetPoint("TOPLEFT", prevBtn, "BOTTOMLEFT", 0, -2)
+    end
     popup:SetWidth(278)
     popup:Hide()
     Theme.ApplyBackdrop(popup, Theme.C.bgPopup, Theme.C.borderWindow, 1)
@@ -1271,6 +1275,187 @@ function OptionsPanel.Create()
     openKeysBtn:SetSize(180, 24)
     openKeysBtn:SetLabel(L.OPT_OPEN_BLIZZ_KEYS)
 
+    -- Alert Ping Sound section inside Advanced Options (decoupled via ns.SoundPing)
+    local function GetSoundModeLabel(key)
+        local norm = (key == "soundkit" or key == "filedata") and "custom" or key
+        local map = {
+            tauren = L.SOUND_MODE_TAUREN,
+            bell = L.SOUND_MODE_BELL,
+            custom = L.SOUND_MODE_CUSTOM,
+            off = L.SOUND_MODE_OFF,
+        }
+        return map[norm] or norm
+    end
+
+    local soundWrap = CreateFrame("Frame", nil, advBody)
+    soundWrap:SetPoint("TOPLEFT", keysWrap, "BOTTOMLEFT", 0, -10)
+    soundWrap:SetPoint("TOPRIGHT", keysWrap, "BOTTOMRIGHT", 0, -10)
+    soundWrap:SetHeight(140)
+
+    local sy = CreateSectionHeader(soundWrap, L.OPT_SECTION_SOUND, 0)
+    local soundHint = soundWrap:CreateFontString(nil, "OVERLAY")
+    soundHint:SetFontObject(fonts.small)
+    soundHint:SetPoint("TOPLEFT", soundWrap, "TOPLEFT", 18, sy)
+    soundHint:SetPoint("TOPRIGHT", soundWrap, "TOPRIGHT", -24, sy)
+    soundHint:SetJustifyH("LEFT")
+    soundHint:SetText(L.OPT_SOUND_HINT)
+    soundHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    sy = sy - 28
+
+    sy = CreateSelectorRow(soundWrap, L.OPT_SOUND_MODE,
+        function() return ns.SoundPing and ns.SoundPing.MODES or { "tauren", "bell", "custom", "off" } end,
+        function()
+            local m = (ns.db and ns.db.pingMode) or "tauren"
+            if m == "soundkit" or m == "filedata" then
+                return "custom"
+            end
+            return m
+        end,
+        function(val)
+            ns.db.pingMode = val
+        end,
+        GetSoundModeLabel,
+        sy,
+        true)
+
+    local soundIdLbl = soundWrap:CreateFontString(nil, "OVERLAY")
+    soundIdLbl:SetFontObject(fonts.body)
+    soundIdLbl:SetPoint("TOPLEFT", soundWrap, "TOPLEFT", 18, sy - 5)
+    soundIdLbl:SetWidth(205)
+    soundIdLbl:SetJustifyH("LEFT")
+    soundIdLbl:SetText(L.OPT_SOUND_CUSTOM_ID)
+    soundIdLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+
+    local soundIdBox = CreateFrame("EditBox", nil, soundWrap, "BackdropTemplate")
+    soundIdBox:SetSize(130, 24)
+    soundIdBox:SetPoint("TOPLEFT", soundWrap, "TOPLEFT", 228, sy)
+    soundIdBox:SetAutoFocus(false)
+    soundIdBox:SetMaxLetters(32)
+    soundIdBox:SetFontObject(fonts.body)
+    soundIdBox:SetTextColor(Theme.UnpackRGBA(Theme.C.textPrimary))
+    soundIdBox:SetTextInsets(8, 8, 0, 0)
+    Theme.ApplyBackdrop(soundIdBox, Theme.C.bgCard, Theme.C.borderWindow, 1)
+
+    soundIdBox.placeholder = soundIdBox:CreateFontString(nil, "OVERLAY")
+    soundIdBox.placeholder:SetFontObject(fonts.small)
+    soundIdBox.placeholder:SetPoint("LEFT", soundIdBox, "LEFT", 8, 0)
+    soundIdBox.placeholder:SetText(L.OPT_SOUND_CUSTOM_PLACEHOLDER)
+    soundIdBox.placeholder:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+
+    local soundTestBtn = nil
+
+    local function UpdateSoundIdVisual()
+        local mode = (ns.db and ns.db.pingMode) or "tauren"
+        local isCustom = ns.SoundPing and ns.SoundPing.IsCustomMode and ns.SoundPing.IsCustomMode(mode) or false
+        local hasText = (soundIdBox:GetText() or "") ~= ""
+        soundIdBox.placeholder:SetShown(not hasText and not soundIdBox:HasFocus())
+        if isCustom then
+            soundIdBox:EnableMouse(true)
+            soundIdBox:SetAlpha(1.0)
+            soundIdLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+        else
+            soundIdBox:ClearFocus()
+            soundIdBox:EnableMouse(false)
+            soundIdBox:SetAlpha(0.45)
+            soundIdLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+        end
+        if soundTestBtn then
+            if mode == "off" then
+                soundTestBtn:Disable()
+            else
+                soundTestBtn:Enable()
+            end
+        end
+    end
+
+    local function CommitSoundId(self)
+        local raw = self:GetText() or ""
+        local cleaned = raw:gsub("%D", "")
+        if cleaned ~= raw then
+            self:SetText(cleaned)
+        end
+        if ns.db then
+            ns.db.pingCustomId = cleaned
+        end
+        UpdateSoundIdVisual()
+    end
+
+    soundIdBox:SetScript("OnTextChanged", function(self)
+        local raw = self:GetText() or ""
+        local cleaned = raw:gsub("%D", "")
+        if cleaned ~= raw then
+            local cursor = self:GetCursorPosition() or #cleaned
+            self:SetText(cleaned)
+            self:SetCursorPosition(math.min(cursor, #cleaned))
+            return
+        end
+        self.placeholder:SetShown(cleaned == "" and not self:HasFocus())
+    end)
+    soundIdBox:SetScript("OnEditFocusGained", function()
+        soundIdBox.placeholder:Hide()
+    end)
+    soundIdBox:SetScript("OnEditFocusLost", function(self)
+        CommitSoundId(self)
+    end)
+    soundIdBox:SetScript("OnEnterPressed", function(self)
+        CommitSoundId(self)
+        self:ClearFocus()
+    end)
+    soundIdBox:SetScript("OnEscapePressed", function(self)
+        self:SetText((ns.db and ns.db.pingCustomId) or "")
+        self:ClearFocus()
+        UpdateSoundIdVisual()
+    end)
+    soundIdBox:SetScript("OnEnter", function(self)
+        if GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(L.OPT_SOUND_CUSTOM_TT, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    soundIdBox:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+
+    soundTestBtn = Theme.CreateButton(soundWrap, "primary", fonts.body, function()
+        CloseActivePopup()
+        CommitSoundId(soundIdBox)
+        if ns.SoundPing and ns.SoundPing.Preview then
+            ns.SoundPing.Preview(ns.db.pingMode, ns.db.pingCustomId)
+        end
+    end)
+    soundTestBtn:SetSize(138, 24)
+    soundTestBtn:SetPoint("LEFT", soundIdBox, "RIGHT", 10, 0)
+    soundTestBtn:SetLabel(L.OPT_SOUND_TEST)
+    soundTestBtn.label:ClearAllPoints()
+    soundTestBtn.label:SetPoint("CENTER", soundTestBtn, "CENTER", 7, 0)
+    soundTestBtn.playIcon = soundTestBtn:CreateTexture(nil, "OVERLAY")
+    soundTestBtn.playIcon:SetSize(12, 12)
+    soundTestBtn.playIcon:SetPoint("RIGHT", soundTestBtn.label, "LEFT", -4, 0)
+    soundTestBtn.playIcon:SetTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+    soundTestBtn.playIcon:SetTexCoord(0.25, 0.78, 0.22, 0.78)
+    if soundTestBtn.playIcon.SetDesaturated then
+        soundTestBtn.playIcon:SetDesaturated(true)
+    end
+
+    refreshers[#refreshers + 1] = function()
+        if not soundIdBox:HasFocus() then
+            soundIdBox:SetText((ns.db and ns.db.pingCustomId) or "")
+            soundIdBox:SetCursorPosition(0)
+        end
+        soundTestBtn:SetStyle("primary")
+        if soundTestBtn.playIcon then
+            local pr, pg, pb = Theme.UnpackRGBA(Theme.C.accentText or Theme.C.sageText)
+            soundTestBtn.playIcon:SetVertexColor(pr, pg, pb, 1)
+        end
+        UpdateSoundIdVisual()
+    end
+
+    local soundH = math.abs(sy) + 34
+    soundWrap:SetHeight(soundH)
+
     layoutDynamic = function(contentWidth)
         local availW = math.max(460, (contentWidth or content:GetWidth() or 560) - 42)
 
@@ -1398,10 +1583,10 @@ function OptionsPanel.Create()
         local keysH = math.abs(keysBottomY) + 30
         keysWrap:SetHeight(keysH)
 
-        -- Collapsible Advanced Options (Message Templates + Base Aliases + Keybindings)
+        -- Collapsible Advanced Options (Message Templates + Base Aliases + Keybindings + Alert Sound)
         advHeaderBtn:SetLabel(advancedOpen and L.OPT_ADV_HIDE or L.OPT_ADV_SHOW)
         advBody:SetShown(advancedOpen)
-        local advBodyHeight = math.abs(advTemplatesBottomY) + aliasesH + 10 + keysH
+        local advBodyHeight = math.abs(advTemplatesBottomY) + aliasesH + 10 + keysH + 10 + soundH
         advBody:SetHeight(advBodyHeight)
         local advH = advancedOpen and (32 + advBodyHeight) or 30
         advWrap:SetHeight(advH)

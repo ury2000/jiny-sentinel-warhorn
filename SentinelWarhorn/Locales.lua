@@ -62,7 +62,7 @@ if isES then
     L.OPT_COMBAT_NOTICE = "En combate: los cambios en botones seguros o atajos se aplicarán al salir de combate."
     L.OPT_SECTION_GENERAL = "General y Barra"
     L.OPT_SECTION_TEMPLATES = "Opciones avanzadas: Plantillas de mensaje"
-    L.OPT_SECTION_TEMPLATES_HINT = "Personaliza plantillas, alias de bases y atajos de teclado."
+    L.OPT_SECTION_TEMPLATES_HINT = "Personaliza plantillas, alias de bases, sonido de aviso y atajos de teclado."
     L.OPT_CHAT_PREVIEW_TITLE = "Vista previa del chat (siempre en inglés)"
     L.OPT_CHAT_TAG_COMBAT = "(combate)"
     L.OPT_ADV_SHOW = "[+] Mostrar opciones avanzadas"
@@ -126,6 +126,18 @@ if isES then
     L.OPT_OPEN_BLIZZ_KEYS = "Abrir Atajos de WoW"
     L.OPT_COMBAT_ERR = "No se pueden cambiar atajos en combate."
 
+    L.OPT_SECTION_SOUND = "Sonido de aviso (Ping)"
+    L.OPT_SOUND_HINT = "Se reproduce al activarse alertas como OMW (pausa anti-spam de 2,5 s). En modo personalizado pega cualquier ID de Leatrix Sounds."
+    L.OPT_SOUND_MODE = "Sonido"
+    L.OPT_SOUND_CUSTOM_ID = "ID de sonido (opcional):"
+    L.OPT_SOUND_CUSTOM_PLACEHOLDER = "Ej: 3175"
+    L.OPT_SOUND_CUSTOM_TT = "Puedes usar el addon Leatrix Sounds (o Leatrix Plus) para buscar y copiar cualquier ID de sonido del juego.\nPega solo el número (ej. 3175) o el comando completo."
+    L.OPT_SOUND_TEST = "Probar"
+    L.SOUND_MODE_TAUREN = "Corneta Tauren (por defecto)"
+    L.SOUND_MODE_BELL = "Campana seca"
+    L.SOUND_MODE_CUSTOM = "Sonido del juego (ID)"
+    L.SOUND_MODE_OFF = "Silencio (desactivado)"
+
     L.CH_AUTO = "Auto (BG / Banda / Grupo / Local)"
     L.CH_INSTANCE = "Battleground (INSTANCE_CHAT)"
     L.CH_RAID = "Banda (RAID)"
@@ -159,6 +171,8 @@ if isES then
     L.MSG_KEY_BOUND = "Atajo asignado: %s -> %s"
     L.MSG_KEY_OVERWRITE = "Aviso: '%s' estaba asignado a '%s' y fue sobrescrito."
     L.MSG_KEY_UNBOUND = "Atajo eliminado: %s"
+    L.MSG_SOUND_INVALID_ID = "Introduce un ID numérico de sonido válido."
+    L.MSG_SOUND_PLAY_FAIL = "No se pudo reproducir el sonido. Comprueba el ID o reinicia el cliente si acabas de añadir archivos .ogg."
 else
     L.ADDON_NAME = "Sentinel Warhorn"
     L.ADDON_SUBTITLE = "One-click and keybound English callouts for WoW Classic Forever Battlegrounds."
@@ -215,7 +229,7 @@ else
     L.OPT_COMBAT_NOTICE = "In combat: secure bar and keybinding changes will apply after combat ends."
     L.OPT_SECTION_GENERAL = "General & Action Bar"
     L.OPT_SECTION_TEMPLATES = "Advanced Options: Message Templates"
-    L.OPT_SECTION_TEMPLATES_HINT = "Customize message templates, base aliases, and keybindings."
+    L.OPT_SECTION_TEMPLATES_HINT = "Customize message templates, base aliases, alert sound, and keybindings."
     L.OPT_CHAT_PREVIEW_TITLE = "Chat preview (always English)"
     L.OPT_CHAT_TAG_COMBAT = "(combat)"
     L.OPT_ADV_SHOW = "[+] Show advanced options"
@@ -279,6 +293,18 @@ else
     L.OPT_OPEN_BLIZZ_KEYS = "Open WoW Keybindings"
     L.OPT_COMBAT_ERR = "Cannot modify keybindings during combat."
 
+    L.OPT_SECTION_SOUND = "Alert Ping Sound"
+    L.OPT_SOUND_HINT = "Plays when alerts like OMW activate (2.5s anti-spam cooldown). In custom mode, paste any sound ID from Leatrix Sounds."
+    L.OPT_SOUND_MODE = "Sound"
+    L.OPT_SOUND_CUSTOM_ID = "Sound ID (optional):"
+    L.OPT_SOUND_CUSTOM_PLACEHOLDER = "e.g. 3175"
+    L.OPT_SOUND_CUSTOM_TT = "You can use the Leatrix Sounds (or Leatrix Plus) addon to browse and copy any game sound ID.\nPaste either the number (e.g. 3175) or the full command."
+    L.OPT_SOUND_TEST = "Test"
+    L.SOUND_MODE_TAUREN = "Tauren Warhorn (default)"
+    L.SOUND_MODE_BELL = "Dry Bell"
+    L.SOUND_MODE_CUSTOM = "Game sound (ID)"
+    L.SOUND_MODE_OFF = "Muted (off)"
+
     L.CH_AUTO = "Auto (BG / Raid / Party / Local)"
     L.CH_INSTANCE = "Battleground (INSTANCE_CHAT)"
     L.CH_RAID = "Raid (RAID)"
@@ -312,6 +338,8 @@ else
     L.MSG_KEY_BOUND = "Key bound: %s -> %s"
     L.MSG_KEY_OVERWRITE = "Warning: '%s' was previously bound to '%s' and was overwritten."
     L.MSG_KEY_UNBOUND = "Key cleared: %s"
+    L.MSG_SOUND_INVALID_ID = "Enter a valid numeric sound ID."
+    L.MSG_SOUND_PLAY_FAIL = "Could not play sound. Check the ID or restart the client if you just added .ogg files."
 end
 
 -- Expose global binding header and names for Bindings.xml

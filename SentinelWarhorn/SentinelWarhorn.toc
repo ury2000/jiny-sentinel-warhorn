@@ -21,6 +21,7 @@ Data\Battlegrounds.lua
 Engine\Locator.lua
 Engine\Announcer.lua
 Engine\Detector.lua
+Engine\SoundPing.lua
 UI\ActionBar.lua
 UI\OmwSlot.lua
 UI\OptionsPanel.lua
