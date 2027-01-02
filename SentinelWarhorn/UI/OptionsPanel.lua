@@ -575,6 +575,9 @@ function OptionsPanel.Create()
     panel:SetScript("OnHide", function()
         StopKeyCapture()
         CloseActivePopup()
+        if ns.SoundPing and ns.SoundPing.StopPreview then
+            ns.SoundPing.StopPreview()
+        end
     end)
 
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
@@ -1432,7 +1435,9 @@ function OptionsPanel.Create()
     soundIdBox:SetScript("OnEnter", function(self)
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(L.OPT_SOUND_CUSTOM_TT, 1, 1, 1, 1, true)
+            local tr, tg, tb = Theme.UnpackRGBA(Theme.C.accentText or Theme.C.sageText)
+            GameTooltip:SetText(L.OPT_SOUND_CUSTOM_TT_TITLE, tr, tg, tb)
+            GameTooltip:AddLine(L.OPT_SOUND_CUSTOM_TT_BODY, 0.90, 0.93, 0.97, true)
             GameTooltip:Show()
         end
     end)
@@ -1442,8 +1447,14 @@ function OptionsPanel.Create()
         end
     end)
 
+    local SetSoundTestPlaying = nil
+
     soundTestBtn = Theme.CreateButton(soundWrap, "primary", fonts.body, function()
         CloseActivePopup()
+        if ns.SoundPing and ns.SoundPing.IsPreviewPlaying and ns.SoundPing.IsPreviewPlaying() then
+            ns.SoundPing.StopPreview()
+            return
+        end
         CommitSoundId(soundIdBox)
         if ns.SoundPing and ns.SoundPing.Preview then
             ns.SoundPing.Preview(ns.db.pingMode, ns.db.pingCustomId)
@@ -1453,14 +1464,57 @@ function OptionsPanel.Create()
     soundTestBtn:SetPoint("LEFT", soundIdBox, "RIGHT", 10, 0)
     soundTestBtn:SetLabel(L.OPT_SOUND_TEST)
     soundTestBtn.label:ClearAllPoints()
-    soundTestBtn.label:SetPoint("CENTER", soundTestBtn, "CENTER", 7, 0)
+    soundTestBtn.label:SetPoint("CENTER", soundTestBtn, "CENTER", 9, 0)
     soundTestBtn.playIcon = soundTestBtn:CreateTexture(nil, "OVERLAY")
     soundTestBtn.playIcon:SetSize(12, 12)
-    soundTestBtn.playIcon:SetPoint("RIGHT", soundTestBtn.label, "LEFT", -4, 0)
+    soundTestBtn.playIcon:SetPoint("RIGHT", soundTestBtn.label, "LEFT", -6, 0)
     soundTestBtn.playIcon:SetTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
     soundTestBtn.playIcon:SetTexCoord(0.25, 0.78, 0.22, 0.78)
     if soundTestBtn.playIcon.SetDesaturated then
         soundTestBtn.playIcon:SetDesaturated(true)
+    end
+
+    -- Reactive equalizer bars shown in place of the play icon while audio is playing
+    local eqFrame = CreateFrame("Frame", nil, soundTestBtn)
+    eqFrame:SetSize(15, 12)
+    eqFrame:SetPoint("RIGHT", soundTestBtn.label, "LEFT", -5, 0)
+    eqFrame:Hide()
+    local eqBars = {}
+    local eqPhases = { 0.0, 1.7, 3.1, 0.9 }
+    local eqSpeeds = { 11.5, 14.0, 9.8, 12.8 }
+    for i = 1, 4 do
+        local bar = eqFrame:CreateTexture(nil, "OVERLAY")
+        bar:SetColorTexture(1, 1, 1, 1)
+        bar:SetSize(2, 6)
+        bar:SetPoint("BOTTOMLEFT", eqFrame, "BOTTOMLEFT", (i - 1) * 4, 0)
+        eqBars[i] = bar
+    end
+    local eqElapsed = 0
+    eqFrame:SetScript("OnUpdate", function(_, elapsed)
+        eqElapsed = eqElapsed + (elapsed or 0)
+        for i = 1, 4 do
+            local wave = 0.5 + 0.5 * math.sin(eqElapsed * eqSpeeds[i] + eqPhases[i])
+            local h = math.max(3, math.floor(3 + wave * 9 + 0.5))
+            eqBars[i]:SetHeight(h)
+        end
+    end)
+
+    SetSoundTestPlaying = function(isPlaying)
+        if not soundTestBtn then
+            return
+        end
+        if isPlaying then
+            eqElapsed = 0
+            soundTestBtn.playIcon:Hide()
+            eqFrame:Show()
+        else
+            eqFrame:Hide()
+            soundTestBtn.playIcon:Show()
+        end
+    end
+
+    if ns.SoundPing and ns.SoundPing.SetPreviewCallback then
+        ns.SoundPing.SetPreviewCallback(SetSoundTestPlaying)
     end
 
     refreshers[#refreshers + 1] = function()
@@ -1469,9 +1523,15 @@ function OptionsPanel.Create()
             soundIdBox:SetCursorPosition(0)
         end
         soundTestBtn:SetStyle("primary")
+        local pr, pg, pb = Theme.UnpackRGBA(Theme.C.accentText or Theme.C.sageText)
         if soundTestBtn.playIcon then
-            local pr, pg, pb = Theme.UnpackRGBA(Theme.C.accentText or Theme.C.sageText)
             soundTestBtn.playIcon:SetVertexColor(pr, pg, pb, 1)
+        end
+        for i = 1, #eqBars do
+            eqBars[i]:SetColorTexture(pr, pg, pb, 1)
+        end
+        if SetSoundTestPlaying then
+            SetSoundTestPlaying(ns.SoundPing and ns.SoundPing.IsPreviewPlaying and ns.SoundPing.IsPreviewPlaying() or false)
         end
         UpdateSoundIdVisual()
     end
