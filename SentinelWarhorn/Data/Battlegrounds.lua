@@ -427,6 +427,11 @@ for _, bgId in ipairs(BG.ORDER) do
 end
 
 BG.MAX_ALIAS_LENGTH = 16
+BG.aliasRevision = 0
+
+function BG.GetAliasRevision()
+    return BG.aliasRevision or 0
+end
 
 local function TruncateUTF8(str, maxChars)
     local count = 0
@@ -498,6 +503,7 @@ function BG.SetCustomZoneAlias(bgId, zoneId, rawAlias)
             if next(mapAliases) == nil then
                 ns.db.zoneAliases[bgId] = nil
             end
+            BG.aliasRevision = (BG.aliasRevision or 0) + 1
         end
         return ""
     end
@@ -506,6 +512,7 @@ function BG.SetCustomZoneAlias(bgId, zoneId, rawAlias)
         ns.db.zoneAliases[bgId] = mapAliases
     end
     mapAliases[zoneId] = cleaned
+    BG.aliasRevision = (BG.aliasRevision or 0) + 1
     return cleaned
 end
 
@@ -513,7 +520,10 @@ function BG.ResetBattlegroundAliases(bgId)
     if not ns.db or type(ns.db.zoneAliases) ~= "table" or not bgId then
         return
     end
-    ns.db.zoneAliases[bgId] = nil
+    if ns.db.zoneAliases[bgId] ~= nil then
+        ns.db.zoneAliases[bgId] = nil
+        BG.aliasRevision = (BG.aliasRevision or 0) + 1
+    end
 end
 
 function BG.CountCustomZoneAliases(bgId)
