@@ -1406,6 +1406,18 @@ function OptionsPanel.Create()
         self:ClearFocus()
         UpdateSoundIdVisual()
     end)
+    soundIdBox:SetScript("OnEnter", function(self)
+        if GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(L.OPT_SOUND_CUSTOM_TT, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    soundIdBox:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
 
     soundTestBtn = Theme.CreateButton(soundWrap, "primary", fonts.body, function()
         CloseActivePopup()
