@@ -7,6 +7,11 @@ Detector.DEFAULT_TTL = 20
 Detector.BURST_DEBOUNCE = 1.5
 Detector.MAX_MSG_LEN = 90
 
+local HARD_EXCLUDE = {
+    nvm = true,
+    jk = true,
+}
+
 local EXCLUDE = {
     safe = true,
     clear = true,
@@ -20,6 +25,40 @@ local EXCLUDE = {
     ok = true,
     despejado = true,
     seguro = true,
+}
+
+local STRONG_ALERT = {
+    inc = true,
+    incom = true,
+    incoming = true,
+    help = true,
+    hlp = true,
+    halp = true,
+    def = true,
+    defend = true,
+    defense = true,
+    zerg = true,
+    big = true,
+    huge = true,
+    lost = true,
+    losing = true,
+    capped = true,
+    taken = true,
+    taking = true,
+    assault = true,
+    attack = true,
+    attacking = true,
+    enemy = true,
+    enemies = true,
+    rogue = true,
+    rogues = true,
+    sapped = true,
+    ayuda = true,
+    vienen = true,
+    atacando = true,
+    ataque = true,
+    perdiendo = true,
+    enemigos = true,
 }
 
 local ALERT = {
@@ -98,6 +137,7 @@ local singleWord = {}
 local multiWord = {}
 local ambiguousMap = {}
 local indexedBGId = nil
+local indexedAliasRev = -1
 local tokens = {}
 
 -- Active alert and observer state
@@ -145,16 +185,18 @@ function Detector.BuildIndex(bg, force)
     if not bg then
         return
     end
-    if not force and indexedBGId == bg.id then
+    local BG = ns.Battlegrounds
+    local curAliasRev = (BG and BG.GetAliasRevision and BG.GetAliasRevision()) or 0
+    if not force and indexedBGId == bg.id and indexedAliasRev == curAliasRev then
         return
     end
     indexedBGId = bg.id
+    indexedAliasRev = curAliasRev
     WipeTable(singleWord)
     WipeTable(multiWord)
     WipeTable(ambiguousMap)
 
     local bgExtras = EXTRA_ALIASES[bg.id]
-    local BG = ns.Battlegrounds
 
     for _, zone in ipairs(bg.zones or {}) do
         AddAlias(zone.id, zone, bg.id == "DI" and zone.id == "AT")
@@ -202,6 +244,11 @@ local function IsAmbiguousAtMatch(rawMsg, idx, tokenCount)
     if prevTok and (prevTok == "help" or prevTok == "inc" or prevTok == "def") and tokenCount == 2 then
         return false
     end
+    -- Trailing "at" with no following word cannot be a preposition (e.g. "2 at", "inc 2 at", "help 3 at")
+    if idx == tokenCount and tokenCount >= 2 and prevTok
+        and (prevTok:match("^%d%d?$") or STRONG_ALERT[prevTok]) then
+        return false
+    end
     return true
 end
 
@@ -213,7 +260,7 @@ local function IsSecretValue(val)
 end
 
 local function IsSelfSender(senderGUID, senderName)
-    if senderGUID and not IsSecretValue(senderGUID) and UnitGUID then
+    if type(senderGUID) == "string" and senderGUID ~= "" and not IsSecretValue(senderGUID) and UnitGUID then
         local myGUID = UnitGUID("player")
         if myGUID and not IsSecretValue(myGUID) then
             return senderGUID == myGUID
@@ -237,33 +284,41 @@ local function IsSelfSender(senderGUID, senderName)
     return false
 end
 
--- Returns: flag, zone, count
--- flag: "OMW_ON" | "CLEAR" | "QUESTION" | "SAME_ZONE" | "NO_ZONE" | "NO_INTENT" | "SECRET_MSG"
-function Detector.Analyze(msg, bg, currentZoneId)
-    if IsSecretValue(msg) then
-        return "SECRET_MSG", nil, nil
-    end
-    if type(msg) ~= "string" or not bg then
-        return "NO_ZONE", nil, nil
-    end
-    local len = #msg
-    if len < 2 or len > Detector.MAX_MSG_LEN then
-        return "NO_INTENT", nil, nil
-    end
+local function ExtractEnemyCount(rawMsg)
+    -- Strip common non-enemy numeric patterns before extracting a count
+    local s = string.lower(rawMsg)
+    s = s:gsub("%d%d?%s*%%", " ")
+    s = s:gsub("%d%d?:%d%d", " ")
+    s = s:gsub("%d%d?/%d%d?", " ")
+    s = s:gsub("level%s+%d%d?", " ")
+    s = s:gsub("lvl%s+%d%d?", " ")
+    s = s:gsub("lv%s+%d%d?", " ")
+    s = s:gsub("%d%d?%s*minutes?%f[%A]", " ")
+    s = s:gsub("%d%d?%s*mins?%f[%A]", " ")
+    s = s:gsub("%d%d?%s*seconds?%f[%A]", " ")
+    s = s:gsub("%d%d?%s*secs?%f[%A]", " ")
+    s = s:gsub("%d%d?%s*hours?%f[%A]", " ")
+    s = s:gsub("%d%d?%s*s%f[%A]", " ")
+    s = s:gsub("%d%d?%s*m%f[%A]", " ")
+    s = s:gsub("%d%d?%s*h%f[%A]", " ")
 
-    Detector.BuildIndex(bg)
-
-    local isQuestion = (msg:find("?", 1, true) ~= nil) or (msg:find("\194\191", 1, true) ~= nil)
-    local count = msg:match("%+%s*(%d%d?)") or msg:match("%f[%d](%d%d?)%f[%D]")
-    local hasPlus = (msg:find("+", 1, true) ~= nil)
-    if not count and hasPlus then
+    local count = s:match("%+%s*(%d%d?)") or s:match("%f[%d](%d%d?)%f[%D]")
+    if not count and s:find("+", 1, true) then
         count = "+"
     end
+    return count
+end
 
-    local lower = string.lower(msg)
+local function AnalyzeClause(rawClause, currentZoneId)
+    local isQuestion = (rawClause:find("?", 1, true) ~= nil) or (rawClause:find("\194\191", 1, true) ~= nil)
+    local count = ExtractEnemyCount(rawClause)
+
+    local lower = string.lower(rawClause)
+    -- Replace UTF-8 inverted Spanish punctuation (U+00BF, U+00A1) since Lua %p is ASCII-only
+    local tokenSrc = lower:gsub("\194\191", " "):gsub("\194\161", " ")
     WipeTable(tokens)
     local n = 0
-    for tok in lower:gmatch("[^%s%p]+") do
+    for tok in tokenSrc:gmatch("[^%s%p]+") do
         n = n + 1
         tokens[n] = tok
     end
@@ -273,21 +328,29 @@ function Detector.Analyze(msg, bg, currentZoneId)
 
     local matchedZone = nil
     local hasAlert = false
+    local hasStrongAlert = false
     local hasExclude = false
+    local hasHardExclude = false
 
     for i = 1, n do
         local t = tokens[i]
         if EXCLUDE[t] then
             hasExclude = true
+            if HARD_EXCLUDE[t] then
+                hasHardExclude = true
+            end
         end
         if ALERT[t] then
             hasAlert = true
+            if STRONG_ALERT[t] then
+                hasStrongAlert = true
+            end
         end
         if not matchedZone then
             local cand = singleWord[t]
             if cand then
                 if ambiguousMap[t] == cand.id and t == "at" then
-                    if not IsAmbiguousAtMatch(msg, i, n) then
+                    if not IsAmbiguousAtMatch(rawClause, i, n) then
                         matchedZone = cand
                     end
                 else
@@ -306,7 +369,8 @@ function Detector.Analyze(msg, bg, currentZoneId)
         end
     end
 
-    if hasExclude then
+    local implicitAlert = (count ~= nil)
+    if hasHardExclude or (hasExclude and not hasStrongAlert) then
         return "CLEAR", matchedZone, count
     end
 
@@ -314,7 +378,6 @@ function Detector.Analyze(msg, bg, currentZoneId)
         return "NO_ZONE", nil, count
     end
 
-    local implicitAlert = (count ~= nil)
     if not hasAlert and not implicitAlert then
         if isQuestion then
             return "QUESTION", matchedZone, count
@@ -327,6 +390,47 @@ function Detector.Analyze(msg, bg, currentZoneId)
     end
 
     return "OMW_ON", matchedZone, count
+end
+
+-- Returns: flag, zone, count
+-- flag: "OMW_ON" | "CLEAR" | "QUESTION" | "SAME_ZONE" | "NO_ZONE" | "NO_INTENT" | "SECRET_MSG"
+function Detector.Analyze(msg, bg, currentZoneId)
+    if IsSecretValue(msg) then
+        return "SECRET_MSG", nil, nil
+    end
+    if type(msg) ~= "string" or not bg then
+        return "NO_ZONE", nil, nil
+    end
+    local len = #msg
+    if len < 2 or len > Detector.MAX_MSG_LEN then
+        return "NO_INTENT", nil, nil
+    end
+
+    Detector.BuildIndex(bg)
+
+    -- For compound messages with commas/semicolons (e.g. "lm safe, bs inc 3"),
+    -- evaluate each clause so an alert clause is not shadowed by a clear clause.
+    if msg:find("[,;]") then
+        local bestFlag, bestZone, bestCount = nil, nil, nil
+        for part in msg:gmatch("[^,;]+") do
+            local trimmed = part:gsub("^%s+", ""):gsub("%s+$", "")
+            if #trimmed >= 2 then
+                local f, z, c = AnalyzeClause(trimmed, currentZoneId)
+                if f == "OMW_ON" then
+                    return f, z, c
+                elseif f == "SAME_ZONE" and bestFlag ~= "SAME_ZONE" then
+                    bestFlag, bestZone, bestCount = f, z, c
+                elseif not bestFlag and f ~= "NO_INTENT" then
+                    bestFlag, bestZone, bestCount = f, z, c
+                end
+            end
+        end
+        if bestFlag then
+            return bestFlag, bestZone, bestCount
+        end
+    end
+
+    return AnalyzeClause(msg, currentZoneId)
 end
 
 local function CancelTimer()

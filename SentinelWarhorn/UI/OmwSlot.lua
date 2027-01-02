@@ -67,6 +67,9 @@ local leftZoneText = nil
 local ttlFill = nil
 local ttlAnimGroup = nil
 local ttlScaleAnim = nil
+local combatTtlFill = nil
+local combatTtlAnimGroup = nil
+local combatTtlScaleAnim = nil
 
 local pendingUpdate = false
 local callbackRegistered = false
@@ -103,6 +106,67 @@ end
 local function StopTtlAnimation()
     if ttlAnimGroup and ttlAnimGroup:IsPlaying() then
         ttlAnimGroup:Stop()
+    end
+end
+
+local function StopCombatTtlAnimation()
+    if combatTtlAnimGroup and combatTtlAnimGroup:IsPlaying() then
+        combatTtlAnimGroup:Stop()
+    end
+    if combatTtlFill then
+        combatTtlFill:Hide()
+    end
+end
+
+local function StartCombatTtlAnimation(duration)
+    if not combatTtlFill or not combatTtlAnimGroup or not combatTtlScaleAnim then
+        return
+    end
+    StopCombatTtlAnimation()
+    local d = tonumber(duration) or 20
+    if d <= 0 then
+        return
+    end
+    combatTtlFill:Show()
+    combatTtlScaleAnim:SetDuration(d)
+    combatTtlAnimGroup:Play()
+end
+
+-- Visual-only feedback during InCombatLockdown (no protected frame calls)
+local function ApplyCombatVisualState()
+    if not container or not idleBtn then
+        return
+    end
+    local Theme = ns.Theme
+    local enabled = (ns.db and ns.db.enableOmw == true) and true or false
+    if not enabled then
+        StopCombatTtlAnimation()
+        return
+    end
+    local alert = ns.Detector and ns.Detector.GetActiveAlert and ns.Detector.GetActiveAlert() or nil
+    if alert and alert.zoneLabel then
+        if activePill and activePill:IsShown() then
+            local remaining = (alert.expiresAt and GetTime) and (alert.expiresAt - GetTime()) or alert.duration
+            StartTtlAnimation(remaining)
+            StopCombatTtlAnimation()
+            return
+        end
+        idleBtn:SetBackdropBorderColor(Theme.UnpackRGBA(Theme.C.omwTextActive))
+        idleBtn.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextActive))
+        if idleBtn.icon then
+            idleBtn.icon:SetVertexColor(1, 1, 1, 1.0)
+        end
+        local remaining = (alert.expiresAt and GetTime) and (alert.expiresAt - GetTime()) or alert.duration
+        StartCombatTtlAnimation(remaining)
+    else
+        local isForever = ns.db and ns.db.barStyle == "forever"
+        local _, barBorder = GetBarVisuals(isForever)
+        idleBtn:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
+        idleBtn.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextIdle))
+        if idleBtn.icon then
+            idleBtn.icon:SetVertexColor(1, 1, 1, 0.85)
+        end
+        StopCombatTtlAnimation()
     end
 end
 
@@ -170,6 +234,7 @@ local function ApplyVisualState()
     ApplyGloss(idleBtn, isForever)
     ApplyGloss(activePill, isForever)
 
+    StopCombatTtlAnimation()
     if alert and alert.zoneLabel then
         idleBtn:Hide()
         activePill:Show()
@@ -207,6 +272,7 @@ local function ApplyVisualState()
         idleBtn._omwMsg = msg
 
         ApplyMountIcon(idleBtn.icon, 0.85)
+        idleBtn.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextIdle))
         local labelW = math.ceil((idleBtn.label:GetStringWidth() or 28) + 2)
         local w = 10 + ICON_SIZE + 6 + labelW + 10
         idleBtn:SetSize(w, slotH)
@@ -220,6 +286,7 @@ function OmwSlot.Refresh()
     end
     if InCombatLockdown and InCombatLockdown() then
         pendingUpdate = true
+        ApplyCombatVisualState()
         return
     end
     pendingUpdate = false
@@ -293,6 +360,9 @@ function OmwSlot.Create(parentBar)
         self:SetBackdropBorderColor(Theme.UnpackRGBA(barBorder))
         self.label:SetTextColor(Theme.UnpackRGBA(Theme.C.omwTextIdle))
         ApplyMountIcon(idleIcon, 0.85)
+        if InCombatLockdown and InCombatLockdown() then
+            ApplyCombatVisualState()
+        end
         if GameTooltip then
             GameTooltip:Hide()
         end
@@ -448,6 +518,33 @@ function OmwSlot.Create(parentBar)
         ttlScaleAnim:SetOrigin("LEFT", 0, 0)
         ttlAnimGroup:SetScript("OnFinished", function()
             ttlFill:Hide()
+        end)
+    end
+
+    -- Non-secure 2px TTL bar shown on container during combat alerts
+    local combatBarHolder = CreateFrame("Frame", nil, container)
+    combatBarHolder:SetAllPoints(container)
+    combatBarHolder:SetFrameLevel(idleBtn:GetFrameLevel() + 2)
+    combatTtlFill = combatBarHolder:CreateTexture(nil, "OVERLAY")
+    combatTtlFill:SetHeight(2)
+    combatTtlFill:SetPoint("BOTTOMLEFT", combatBarHolder, "BOTTOMLEFT", 1, 1)
+    combatTtlFill:SetPoint("BOTTOMRIGHT", combatBarHolder, "BOTTOMRIGHT", -1, 1)
+    combatTtlFill:SetColorTexture(0.98, 0.80, 0.08, 0.85)
+    combatTtlFill:Hide()
+
+    if combatTtlFill.CreateAnimationGroup then
+        combatTtlAnimGroup = combatTtlFill:CreateAnimationGroup()
+        combatTtlScaleAnim = combatTtlAnimGroup:CreateAnimation("Scale")
+        combatTtlScaleAnim:SetOrder(1)
+        if combatTtlScaleAnim.SetScaleFrom then
+            combatTtlScaleAnim:SetScaleFrom(1, 1)
+            combatTtlScaleAnim:SetScaleTo(0, 1)
+        else
+            combatTtlScaleAnim:SetScale(0, 1)
+        end
+        combatTtlScaleAnim:SetOrigin("LEFT", 0, 0)
+        combatTtlAnimGroup:SetScript("OnFinished", function()
+            combatTtlFill:Hide()
         end)
     end
 
