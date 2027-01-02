@@ -1342,6 +1342,8 @@ function OptionsPanel.Create()
     soundIdBox.placeholder:SetText(L.OPT_SOUND_CUSTOM_PLACEHOLDER)
     soundIdBox.placeholder:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
 
+    local soundTestBtn = nil
+
     local function UpdateSoundIdVisual()
         local mode = (ns.db and ns.db.pingMode) or "tauren"
         local isCustom = ns.SoundPing and ns.SoundPing.IsCustomMode and ns.SoundPing.IsCustomMode(mode) or false
@@ -1356,6 +1358,13 @@ function OptionsPanel.Create()
             soundIdBox:EnableMouse(false)
             soundIdBox:SetAlpha(0.45)
             soundIdLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+        end
+        if soundTestBtn then
+            if mode == "off" then
+                soundTestBtn:Disable()
+            else
+                soundTestBtn:Enable()
+            end
         end
     end
 
@@ -1398,7 +1407,7 @@ function OptionsPanel.Create()
         UpdateSoundIdVisual()
     end)
 
-    local soundTestBtn = Theme.CreateButton(soundWrap, "primary", fonts.body, function()
+    soundTestBtn = Theme.CreateButton(soundWrap, "primary", fonts.body, function()
         CloseActivePopup()
         CommitSoundId(soundIdBox)
         if ns.SoundPing and ns.SoundPing.Preview then
@@ -1408,14 +1417,28 @@ function OptionsPanel.Create()
     soundTestBtn:SetSize(138, 24)
     soundTestBtn:SetPoint("LEFT", soundIdBox, "RIGHT", 10, 0)
     soundTestBtn:SetLabel(L.OPT_SOUND_TEST)
+    soundTestBtn.label:ClearAllPoints()
+    soundTestBtn.label:SetPoint("CENTER", soundTestBtn, "CENTER", 7, 0)
+    soundTestBtn.playIcon = soundTestBtn:CreateTexture(nil, "OVERLAY")
+    soundTestBtn.playIcon:SetSize(12, 12)
+    soundTestBtn.playIcon:SetPoint("RIGHT", soundTestBtn.label, "LEFT", -4, 0)
+    soundTestBtn.playIcon:SetTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+    soundTestBtn.playIcon:SetTexCoord(0.25, 0.78, 0.22, 0.78)
+    if soundTestBtn.playIcon.SetDesaturated then
+        soundTestBtn.playIcon:SetDesaturated(true)
+    end
 
     refreshers[#refreshers + 1] = function()
         if not soundIdBox:HasFocus() then
             soundIdBox:SetText((ns.db and ns.db.pingCustomId) or "")
             soundIdBox:SetCursorPosition(0)
         end
-        UpdateSoundIdVisual()
         soundTestBtn:SetStyle("primary")
+        if soundTestBtn.playIcon then
+            local pr, pg, pb = Theme.UnpackRGBA(Theme.C.accentText or Theme.C.sageText)
+            soundTestBtn.playIcon:SetVertexColor(pr, pg, pb, 1)
+        end
+        UpdateSoundIdVisual()
     end
 
     local soundH = math.abs(sy) + 34
