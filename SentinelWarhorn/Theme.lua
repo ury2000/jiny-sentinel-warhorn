@@ -112,6 +112,7 @@ Theme.C = {
     borderActive  = Hex("5c4821", 1.00),
     textPrimary   = Hex("f1f5f9", 1.00),
     textSecondary = Hex("94a3b8", 1.00),
+    textHint      = Hex("b8c4d4", 1.00),
     textMuted     = Hex("64748b", 1.00),
     sageText      = Hex("a3c988", 1.00),
     sageBg        = Hex("18241a", 1.00),
@@ -224,21 +225,25 @@ Theme.ButtonStyles = {
 local fontsInit = false
 local fontObjects = {}
 
-local function MakeFont(name, size, flags)
+local function MakeFont(name, size, flags, useShadow)
     local f = CreateFont(name)
     local ok = f:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size, flags or "")
     if not ok then
         f:SetFontObject(GameFontNormalSmall)
+    end
+    if useShadow then
+        f:SetShadowOffset(1, -1)
+        f:SetShadowColor(0, 0, 0, 1.0)
     end
     return f
 end
 
 function Theme.Fonts()
     if not fontsInit then
-        fontObjects.title = MakeFont("SentinelWarhornFontTitle", 14, "")
-        fontObjects.heading = MakeFont("SentinelWarhornFontHeading", 12, "")
-        fontObjects.body = MakeFont("SentinelWarhornFontBody", 11, "")
-        fontObjects.small = MakeFont("SentinelWarhornFontSmall", 10, "")
+        fontObjects.title = MakeFont("SentinelWarhornFontTitle", 15, "", true)
+        fontObjects.heading = MakeFont("SentinelWarhornFontHeading", 13, "", true)
+        fontObjects.body = MakeFont("SentinelWarhornFontBody", 12, "", true)
+        fontObjects.small = MakeFont("SentinelWarhornFontSmall", 11, "", true)
         fontObjects.btn = MakeFont("SentinelWarhornFontBtn", 12, "OUTLINE")
         fontObjects.zone = MakeFont("SentinelWarhornFontZone", 11, "OUTLINE")
         fontsInit = true

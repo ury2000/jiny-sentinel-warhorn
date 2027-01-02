@@ -222,7 +222,7 @@ local function CreateSectionHeader(parent, text, y)
         fs:SetTextColor(Theme.UnpackRGBA(Theme.C.sageText))
     end
 
-    Theme.Line(parent, Theme.C.borderWindow, "TOPLEFT", parent, "TOPLEFT", 16, y - 16, "TOPRIGHT", parent, "TOPRIGHT", -24, y - 16, 1)
+    Theme.Line(parent, Theme.C.borderWindow, "TOPLEFT", parent, "TOPLEFT", 16, y - 18, "TOPRIGHT", parent, "TOPRIGHT", -24, y - 18, 1)
     return y - 28
 end
 
@@ -246,8 +246,8 @@ local function CreateCheckbox(parent, label, desc, getFunc, setFunc, x, y)
         d:SetWidth(460)
         d:SetJustifyH("LEFT")
         d:SetText(desc)
-        d:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
-        stepH = 40
+        d:SetTextColor(Theme.UnpackRGBA(Theme.C.textHint))
+        stepH = 44
     end
 
     cb:SetScript("OnClick", function(self)
@@ -296,6 +296,29 @@ local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, 
     local mainBtn = Theme.CreateButton(parent, "secondary", fonts.body, nil)
     mainBtn:SetSize(222, 24)
     mainBtn:SetPoint("LEFT", prevBtn, "RIGHT", 4, 0)
+    mainBtn.label:ClearAllPoints()
+    mainBtn.label:SetPoint("LEFT", mainBtn, "LEFT", 8, 0)
+    mainBtn.label:SetPoint("RIGHT", mainBtn, "RIGHT", -18, 0)
+    mainBtn.label:SetJustifyH("LEFT")
+    if mainBtn.label.SetWordWrap then
+        mainBtn.label:SetWordWrap(false)
+    end
+    mainBtn:SetScript("OnMouseDown", nil)
+    mainBtn:SetScript("OnMouseUp", nil)
+
+    local arrow = mainBtn:CreateFontString(nil, "OVERLAY")
+    arrow:SetFontObject(fonts.body)
+    arrow:SetPoint("RIGHT", mainBtn, "RIGHT", -7, 0)
+    arrow:SetJustifyH("RIGHT")
+    arrow:SetText("v")
+    arrow:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+    mainBtn:HookScript("OnEnter", function(self)
+        local st = self._style or Theme.ButtonStyles.secondary
+        arrow:SetTextColor(Theme.UnpackRGBA(st.hoverText, 1, 1, 1, 1))
+    end)
+    mainBtn:HookScript("OnLeave", function()
+        arrow:SetTextColor(Theme.UnpackRGBA(Theme.C.textSecondary))
+    end)
 
     local nextBtn = Theme.CreateButton(parent, "secondary", fonts.body, function()
         CloseActivePopup()
@@ -375,7 +398,7 @@ local function CreateSelectorRow(parent, label, getOptions, getValue, setValue, 
     end)
 
     refreshers[#refreshers + 1] = function()
-        mainBtn:SetLabel(getLabel(getValue()) .. "  v")
+        mainBtn:SetLabel(getLabel(getValue()))
     end
 
     return y - 32
@@ -412,13 +435,13 @@ local function CreateSlider(parent, label, minVal, maxVal, step, fmt, getFunc, s
         hint:SetWidth(width or 210)
         hint:SetJustifyH("LEFT")
         hint:SetText(hintText)
-        hint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+        hint:SetTextColor(Theme.UnpackRGBA(Theme.C.textHint))
     end
 
     local function UpdateHintColor(val)
         if hint then
             local active = isHintActive and isHintActive(val)
-            hint:SetTextColor(Theme.UnpackRGBA(active and Theme.C.goldText or Theme.C.textMuted))
+            hint:SetTextColor(Theme.UnpackRGBA(active and Theme.C.goldText or Theme.C.textHint))
         end
     end
 
@@ -911,7 +934,7 @@ function OptionsPanel.Create()
     advSubHint:SetPoint("RIGHT", advWrap, "RIGHT", -24, 0)
     advSubHint:SetJustifyH("LEFT")
     advSubHint:SetText(L.OPT_SECTION_TEMPLATES_HINT)
-    advSubHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    advSubHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textHint))
 
     local advBody = CreateFrame("Frame", nil, advWrap)
     advBody:SetPoint("TOPLEFT", advWrap, "TOPLEFT", 0, -32)
@@ -927,7 +950,7 @@ function OptionsPanel.Create()
     tplHint:SetPoint("TOPRIGHT", advBody, "TOPRIGHT", -24, ay)
     tplHint:SetJustifyH("LEFT")
     tplHint:SetText(L.OPT_TPL_HINT)
-    tplHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    tplHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textHint))
     ay = ay - 22
 
     ay = CreateEditBox(advBody, L.OPT_TPL_INC,
@@ -1042,7 +1065,7 @@ function OptionsPanel.Create()
     aliasHint:SetPoint("TOPRIGHT", aliasesWrap, "TOPRIGHT", -24, aly)
     aliasHint:SetJustifyH("LEFT")
     aliasHint:SetText(L.OPT_ALIASES_HINT)
-    aliasHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    aliasHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textHint))
     aly = aly - 28
 
     aly = CreateSelectorRow(aliasesWrap, L.OPT_ALIASES_BG,
@@ -1060,7 +1083,7 @@ function OptionsPanel.Create()
     aliasCountLbl:SetPoint("TOPLEFT", aliasesWrap, "TOPLEFT", 18, aly - 5)
     aliasCountLbl:SetWidth(130)
     aliasCountLbl:SetJustifyH("LEFT")
-    aliasCountLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    aliasCountLbl:SetTextColor(Theme.UnpackRGBA(Theme.C.textHint))
 
     local resetAliasesBtn = Theme.CreateButton(aliasesWrap, "secondary", fonts.small, function()
         CloseActivePopup()
@@ -1179,7 +1202,7 @@ function OptionsPanel.Create()
         local zones = (bg and bg.zones) or {}
         local customCount = ns.Battlegrounds.CountCustomZoneAliases(aliasBGId)
         aliasCountLbl:SetText(string.format(L.OPT_ALIASES_COUNT, customCount))
-        aliasCountLbl:SetTextColor(Theme.UnpackRGBA(customCount > 0 and Theme.C.goldText or Theme.C.textMuted))
+        aliasCountLbl:SetTextColor(Theme.UnpackRGBA(customCount > 0 and Theme.C.goldText or Theme.C.textHint))
         resetAliasesBtn:SetEnabled(customCount > 0)
         resetAliasesBtn:SetAlpha(customCount > 0 and 1.0 or 0.5)
 
@@ -1227,7 +1250,7 @@ function OptionsPanel.Create()
     keyHint:SetPoint("TOPRIGHT", keysWrap, "TOPRIGHT", -24, ky)
     keyHint:SetJustifyH("LEFT")
     keyHint:SetText(L.OPT_KEY_HINT)
-    keyHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    keyHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textHint))
     local keysGridTop = ky - 18
 
     local keyRowItems = {}
@@ -1299,7 +1322,7 @@ function OptionsPanel.Create()
     soundHint:SetPoint("TOPRIGHT", soundWrap, "TOPRIGHT", -24, sy)
     soundHint:SetJustifyH("LEFT")
     soundHint:SetText(L.OPT_SOUND_HINT)
-    soundHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textMuted))
+    soundHint:SetTextColor(Theme.UnpackRGBA(Theme.C.textHint))
     sy = sy - 28
 
     sy = CreateSelectorRow(soundWrap, L.OPT_SOUND_MODE,
